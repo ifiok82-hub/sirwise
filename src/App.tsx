@@ -113,10 +113,10 @@ export default function App() {
       try {
         const parsed = JSON.parse(stored);
         if (
-          parsed.name === "Professional Partner" || 
-          parsed.email === "member@sirwise.store" ||
-          parsed.phone === "08033584736" ||
-          parsed.phone === "PI-BROWSER-AUTH"
+          !parsed?.email ||
+          !String(parsed.email).includes('@') ||
+          String(parsed.email).endsWith('.store') ||
+          parsed.phone === 'PI-BROWSER-AUTH'
         ) {
           localStorage.removeItem('sirwise_hub_user');
         } else {
@@ -204,21 +204,6 @@ export default function App() {
   // True only after Pi.init() receives a Pi Browser / App Studio host bridge response (never user-agent)
   const [isPiBrowser, setIsPiBrowser] = useState<boolean>(false);
 
-  // Pi Testnet Sandbox Developer Audit Flow State (strictly developer testing, separated from live data)
-  const [sandboxSteps, setSandboxSteps] = useState([
-    { id: 1, name: 'Transaction Initialized', status: 'ready' },
-    { id: 2, name: 'Reference Generated', status: 'ready' },
-    { id: 3, name: 'Callback Reached', status: 'ready' },
-    { id: 4, name: 'Status SUCCESS', status: 'ready' },
-    { id: 5, name: 'Test Sandbox Verification', status: 'ready' },
-    { id: 6, name: 'Developer Audit Registered', status: 'ready' },
-    { id: 7, name: 'Dashboard Logs Recorded', status: 'ready' },
-    { id: 8, name: 'Metadata Recorded', status: 'ready' },
-    { id: 9, name: 'Fraud Check Passed', status: 'ready' },
-    { id: 10, name: 'Compliance Flag GREEN', status: 'ready' }
-  ]);
-  const [sandboxRunning, setSandboxRunning] = useState(false);
-  const [sandboxCompleted, setSandboxCompleted] = useState(false);
   const [developerNotice, setDeveloperNotice] = useState('');
 
   // Sync client routes dynamically with URL
@@ -287,7 +272,7 @@ export default function App() {
 
   // Sync products dynamically if API available
   useEffect(() => {
-    fetch('/api/products')
+    fetch('/api/pi?action=products')
       .then(res => {
         if (!res.ok) throw new Error('API products not ready');
         return res.json();
@@ -370,10 +355,10 @@ export default function App() {
             new Promise((resolve) => setTimeout(resolve, 4000)),
           ]).catch(() => {});
         }
-        await fetch('/api/pi/cancel', {
+        await fetch('/api/pi', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ paymentId }),
+          body: JSON.stringify({ action: 'cancel', paymentId }),
         }).catch(() => {});
         clearAllPaymentState();
         return;
@@ -386,10 +371,11 @@ export default function App() {
         ]).catch(() => {});
       }
 
-      const res = await fetch('/api/pi/complete', {
+      const res = await fetch('/api/pi', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
+          action: 'complete',
           paymentId,
           txid,
           userUid: piAuthUser?.uid,
@@ -633,10 +619,10 @@ export default function App() {
 
     // Cancel any previous leftover payment in the background before starting a fresh one
     if (prevPaymentId) {
-      fetch('/api/pi/cancel', {
+      fetch('/api/pi', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ paymentId: prevPaymentId }),
+        body: JSON.stringify({ action: 'cancel', paymentId: prevPaymentId }),
       }).catch(() => {});
     }
 
@@ -675,10 +661,11 @@ export default function App() {
           activePaymentIdRef.current = paymentId;
           setCurrentPaymentId(paymentId);
           console.log("Approve called", paymentId);
-          const res = await fetch('/api/pi/approve', {
+          const res = await fetch('/api/pi', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({
+              action: 'approve',
               paymentId,
               userUid: piUid,
               productId: selectedProduct.id,
@@ -689,10 +676,10 @@ export default function App() {
             const rawMsg = data?.error || `HTTP ${res.status}`;
             console.error("Approve failed", paymentId, res.status, rawMsg);
             clearAllPaymentState();
-            fetch('/api/pi/cancel', {
+            fetch('/api/pi', {
               method: 'POST',
               headers: { 'Content-Type': 'application/json' },
-              body: JSON.stringify({ paymentId }),
+              body: JSON.stringify({ action: 'cancel', paymentId }),
             }).catch(() => {});
 
             const isNotFound =
@@ -714,16 +701,17 @@ export default function App() {
           activePaymentIdRef.current = null;
           setCurrentPaymentId(null);
           try {
-            const res = await fetch('/api/pi/complete', {
+            const res = await fetch('/api/pi', {
               method: 'POST',
               headers: { 'Content-Type': 'application/json' },
               body: JSON.stringify({
+                action: 'complete',
                 paymentId,
                 txid,
                 userUid: piUid,
                 productId: selectedProduct.id,
                 name: piUsername,
-                email: piUid ? `pi-${piUid}@sirwise.store` : undefined,
+                email: billingEmail.trim() || undefined,
               }),
             });
             const data = await res.json().catch(() => ({}));
@@ -757,10 +745,10 @@ export default function App() {
           console.log("Pi payment cancelled by user:", paymentId);
           clearAllPaymentState();
           if (paymentId) {
-            fetch('/api/pi/cancel', {
+            fetch('/api/pi', {
               method: 'POST',
               headers: { 'Content-Type': 'application/json' },
-              body: JSON.stringify({ paymentId })
+              body: JSON.stringify({ action: 'cancel', paymentId })
             }).catch(() => {});
           }
         },
@@ -806,10 +794,11 @@ export default function App() {
         }, {
           onReadyForServerApproval: async (paymentId: string) => {
             console.log("Approve called", paymentId);
-            const res = await fetch('/api/pi/approve', {
+            const res = await fetch('/api/pi', {
               method: 'POST',
               headers: { 'Content-Type': 'application/json' },
               body: JSON.stringify({
+                action: 'approve',
                 paymentId,
                 userUid: activeUser.uid,
                 productId: 'admin-testnet-diagnostic',
@@ -824,16 +813,17 @@ export default function App() {
             console.log("Approve success", paymentId);
           },
           onReadyForServerCompletion: async (paymentId: string, txid: string) => {
-            const res = await fetch('/api/pi/complete', {
+            const res = await fetch('/api/pi', {
               method: 'POST',
               headers: { 'Content-Type': 'application/json' },
               body: JSON.stringify({
+                action: 'complete',
                 paymentId,
                 txid,
                 userUid: activeUser.uid,
                 productId: 'admin-testnet-diagnostic',
-                email: 'admin-test@sirwise.store',
-                name: 'Admin Testnet Check',
+                email: 'ifiok82@gmail.com',
+                name: 'Ifiok Enyiema',
               }),
             });
             const data = await res.json().catch(() => ({}));
@@ -845,10 +835,10 @@ export default function App() {
           },
           onCancel: async (paymentId: string) => {
             if (paymentId) {
-              await fetch('/api/pi/cancel', {
+              await fetch('/api/pi', {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ paymentId })
+                body: JSON.stringify({ action: 'cancel', paymentId })
               }).catch(() => {});
             }
             setDeveloperNotice("Admin Testnet payment was cancelled.");
@@ -866,7 +856,7 @@ export default function App() {
 
     // Outside Pi Browser: check server configuration status cleanly without spoofing payments
     try {
-      const res = await fetch('/api/config');
+      const res = await fetch('/api/pi?action=config');
       const cfg = await res.json().catch(() => ({}));
       const configured = Boolean(cfg?.PI_NETWORK_API_KEY_CONFIGURED);
       setDeveloperNotice(
@@ -896,7 +886,7 @@ export default function App() {
   // Fetch admin records from server
   const fetchAdminRecords = () => {
     setIsLoadingAdminRecords(true);
-    fetch('/api/admin/records')
+    fetch('/api/pi?action=admin-records')
       .then(res => {
         if (!res.ok) throw new Error("Unauthorized access");
         return res.json();
@@ -978,10 +968,11 @@ export default function App() {
     setIsChatLoading(true);
 
     try {
-      const response = await fetch('/api/chat', {
+      const response = await fetch('/api/pi', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
+          action: 'chat',
           prompt: query,
           history: chatHistory
         })
@@ -1235,7 +1226,7 @@ export default function App() {
                     type="password"
                     value={adminPassword}
                     onChange={(e) => setAdminPassword(e.target.value)}
-                    placeholder="Enter Administrative PIN..."
+                    aria-label="Enter Administrative PIN"
                     className="w-full text-center px-4 py-3 bg-black border border-zinc-800 rounded-xl focus:border-[#FFD700] outline-none text-white text-sm"
                     required
                   />
@@ -1495,9 +1486,9 @@ export default function App() {
                 All data in transit is served over HTTPS. Our servers employ access controls, audit trail monitoring, and automated anomaly detection.
               </p>
 
-              <h3 className="text-sm font-bold text-[#FFD700] uppercase font-montserrat">4. Data Subject Rights (GDPR)</h3>
+              <h3 className="text-sm font-bold text-[#FFD700] uppercase font-montserrat">4. Data Subject Rights & Official Contact</h3>
               <p>
-                Users have the right to request access to their profile records, demand rectification of inaccurate data, or request permanent deletion of their account credentials via our compliance desk or WhatsApp support.
+                Users have the right to request access to their profile records, demand rectification of inaccurate data, or request permanent deletion of their account credentials. Contact proprietor Ifiok Enyiema via email (<a href="mailto:goyedagosmessenterprise@gmail.com" className="text-[#FFD700] underline">goyedagosmessenterprise@gmail.com</a>) or WhatsApp (<a href="https://wa.me/2348033584736" target="_blank" rel="noopener noreferrer" className="text-[#FFD700] underline">+2348033584736</a>).
               </p>
             </div>
           </div>
@@ -1815,8 +1806,8 @@ export default function App() {
                     type="text"
                     value={chatPrompt}
                     onChange={(e) => setChatPrompt(e.target.value)}
-                    placeholder="Ask AI Professor about your course or blueprint..."
-                    className="flex-grow bg-zinc-950 border border-zinc-800 rounded-xl px-4 py-2.5 text-xs text-white placeholder-slate-600 outline-none focus:border-[#FFD700] font-sans"
+                    aria-label="Ask AI Professor about your course or blueprint"
+                    className="flex-grow bg-zinc-950 border border-zinc-800 rounded-xl px-4 py-2.5 text-xs text-white outline-none focus:border-[#FFD700] font-sans"
                   />
                   <button
                     type="submit"
@@ -1915,7 +1906,7 @@ export default function App() {
                           type="text" 
                           value={billingName}
                           onChange={(e) => setBillingName(e.target.value)}
-                          placeholder="e.g. Dr. John Doe"
+                          aria-label="Full Legal Name"
                           className="w-full bg-black border border-zinc-800 rounded-lg px-3 py-2 text-xs text-white focus:border-[#FFD700] outline-none"
                         />
                       </div>
@@ -1925,7 +1916,7 @@ export default function App() {
                           type="email" 
                           value={billingEmail}
                           onChange={(e) => setBillingEmail(e.target.value)}
-                          placeholder="john@example.com"
+                          aria-label="E-mail Address"
                           className="w-full bg-black border border-zinc-800 rounded-lg px-3 py-2 text-xs text-white focus:border-[#FFD700] outline-none"
                         />
                       </div>
@@ -1935,7 +1926,7 @@ export default function App() {
                           type="text" 
                           value={billingPhone}
                           onChange={(e) => setBillingPhone(e.target.value)}
-                          placeholder="+234..."
+                          aria-label="Phone Number"
                           className="w-full bg-black border border-zinc-800 rounded-lg px-3 py-2 text-xs text-white focus:border-[#FFD700] outline-none"
                         />
                       </div>
@@ -1945,7 +1936,7 @@ export default function App() {
                           type="text" 
                           value={billingCountry}
                           onChange={(e) => setBillingCountry(e.target.value)}
-                          placeholder="Country"
+                          aria-label="Country"
                           className="w-full bg-black border border-zinc-800 rounded-lg px-3 py-2 text-xs text-white focus:border-[#FFD700] outline-none"
                         />
                       </div>
@@ -2086,7 +2077,7 @@ export default function App() {
           <div className="space-y-3">
             <h5 className="text-xs font-bold text-[#FFD700] uppercase tracking-wider font-montserrat">Compliance Support</h5>
             <p className="text-[11px] text-slate-400 leading-relaxed font-sans">
-              Facing questions about partner verification, download releases, or corporate charters? Message us on WhatsApp: <strong className="text-white">+2348033584736</strong>.
+              Operated by <strong className="text-white">Ifiok Enyiema</strong>. Questions about verification or download releases? Email <a href="mailto:goyedagosmessenterprise@gmail.com" className="text-[#FFD700] hover:underline">goyedagosmessenterprise@gmail.com</a> or message WhatsApp <strong className="text-white">+2348033584736</strong>.
             </p>
             <a 
               href="https://wa.me/2348033584736" 

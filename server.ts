@@ -15,6 +15,7 @@ import {
   authorizeProductDownload,
   parseCookieHeader,
 } from './api/_pi.js';
+import piHandler from './api/pi.js';
 
 dotenv.config();
 
@@ -134,6 +135,11 @@ function getProducts() {
   ];
 }
 
+// Unified /api/pi dispatcher matching Vercel production Serverless Function
+app.all('/api/pi', async (req: Request, res: Response) => {
+  await piHandler(req as any, res as any);
+});
+
 // AI Professor chat proxy endpoint
 app.post('/api/chat', async (req: Request, res: Response): Promise<void> => {
   try {
@@ -144,9 +150,8 @@ app.post('/api/chat', async (req: Request, res: Response): Promise<void> => {
     }
 
     if (!geminiApiKey) {
-      // Return simulated high-quality response if API Key is not set
       res.json({
-        text: `Greetings from SIRWISE! (Offline Sandbox Mode) I am your AI Professor. To assist you with your question about "${prompt}":\n\n1. **Digital Mastery:** In our Knowledge Hub, we emphasize continuous mastery of core frameworks in technology, business metrics, and strategy integrations.\n2. **Your Current Topic:** Expanding on your query, we provide downloadable guides, interactive mockups, and fully verified certifications tailored to these subjects.\n3. **Immediate Action:** To access complete courses, SaaS accounts, and premium templates, unlock this asset in your student dashboard using the verified partner checkout portal.\n\nHow can I further customize your learning progress today?`,
+        text: `Greetings from SIRWISE! I am your AI Professor. Regarding "${prompt}":\n\n1. **Structured Execution:** Apply our verified corporate templates and financial governance models inside the Knowledge Hub.\n2. **Direct Support:** Need executive onboarding or bespoke implementation? Message Ifiok Enyiema on WhatsApp at +2348033584736 or email goyedagosmessenterprise@gmail.com.\n3. **Testnet Access:** Unlock complete multi-page PDF packages via Pi Testnet in Pi Browser at https://sirwise.vercel.app.`,
       });
       return;
     }
@@ -172,7 +177,7 @@ app.post('/api/chat', async (req: Request, res: Response): Promise<void> => {
     });
 
     const response = await ai.models.generateContent({
-      model: 'gemini-3.8-flash',
+      model: 'gemini-2.5-flash',
       contents: contents,
       config: {
         systemInstruction,
@@ -471,11 +476,11 @@ app.post('/api/admin/verify-pin', (req: Request, res: Response) => {
 });
 
 app.get('/privacy', (req: Request, res: Response) => {
-  res.send('<h1>Privacy Policy</h1><p>Data Collection, User Rights, Payment Security, Contact.</p>');
+  res.send('<h1>Privacy Policy</h1><p>SIRWISE Global Digital Hub (RC BN3583778) — Proprietor: Ifiok Enyiema. Support: goyedagosmessenterprise@gmail.com | WhatsApp: +2348033584736.</p>');
 });
 
 app.get('/terms-of-service', (req: Request, res: Response) => {
-  res.send('<h1>Terms of Service</h1><p>Acceptance, Responsibilities, Payment/Refund, IP Rights, Liability, Governing Law (Nigeria RC BN3583778).</p>');
+  res.send('<h1>Terms of Service</h1><p>SIRWISE Global Digital Hub (RC BN3583778) — Federal Republic of Nigeria. Support: goyedagosmessenterprise@gmail.com | WhatsApp: +2348033584736.</p>');
 });
 
 // Endpoint to query Admin compliance records from server database

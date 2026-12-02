@@ -10,6 +10,7 @@ import {
   authorizeProductDownload,
   type PiPlatformPayment,
 } from '../api/_pi.js';
+import piHandler from '../api/pi.js';
 import { getProductsList, type DatabaseSchema } from '../api/_store.js';
 
 const TEST_ONLY_KEY = 'test-mock-pi-key-not-real';
@@ -77,7 +78,7 @@ function createMockPiFetch(
   }) as typeof fetch;
 }
 
-test('fails closed with HTTP 500 when PI_NETWORK_API_KEY is missing or placeholder', async () => {
+test('fails closed with HTTP 500 when PI_NETWORK_API_KEY is missing or invalid', async () => {
   const store = createMemoryStore();
   const res = await approvePiPayment(
     { paymentId: 'pay_1', expectedUserUid: 'uid_1', productIdHint: 'prod-ebook-sovereign' },
@@ -137,8 +138,8 @@ test('authoritative U2A approve + complete validates catalog price and grants en
       txid: 'tx_chain_1',
       expectedUserUid: 'uid_pioneer_1',
       productIdHint: 'prod-ebook-sovereign',
-      email: 'pioneer@example.com',
-      name: 'Pioneer Tester',
+      email: 'goyedagosmessenterprise@gmail.com',
+      name: 'Ifiok Enyiema',
     },
     { apiKey: TEST_ONLY_KEY, fetchImpl, getDb: store.getDb, saveDb: store.saveDb, getProducts: getProductsList }
   );
@@ -427,5 +428,40 @@ test('every catalog product maps to a real valid multi-page PDF in public/downlo
     const pageMatches = content.match(/\/Type\s*\/Page\b/g) || [];
     assert.ok(pageMatches.length >= 3, `Expected >= 3 pages for ${prod.id}, got ${pageMatches.length}`);
   }
+});
+
+test('consolidated /api/pi handler dispatches config and products cleanly', async () => {
+  const createMockRes = () => {
+    let statusCode = 200;
+    let payload: unknown;
+    const headers: Record<string, string | string[]> = {};
+    const res: any = {
+      setHeader(name: string, val: string | string[]) {
+        headers[name.toLowerCase()] = val;
+        return res;
+      },
+      status(code: number) {
+        statusCode = code;
+        return res;
+      },
+      json(data: unknown) {
+        payload = data;
+      },
+      send(data: unknown) {
+        payload = data;
+      },
+    };
+    return { res, read: () => ({ statusCode, payload, headers }) };
+  };
+
+  const cfg = createMockRes();
+  await piHandler({ method: 'GET', query: { action: 'config' }, headers: {} } as any, cfg.res);
+  assert.equal(cfg.read().statusCode, 200);
+  assert.equal((cfg.read().payload as any).PI_TESTNET_ENABLED, true);
+
+  const prods = createMockRes();
+  await piHandler({ method: 'GET', query: { action: 'products' }, headers: {} } as any, prods.res);
+  assert.equal(prods.read().statusCode, 200);
+  assert.equal((prods.read().payload as any[]).length, 8);
 });
 

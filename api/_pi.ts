@@ -50,15 +50,15 @@ export interface PiActionResult {
 function resolveApiKey(deps?: PiServiceDeps): string {
   if (deps && typeof deps.apiKey === 'string') return deps.apiKey;
   const raw = String(process.env.PI_NETWORK_API_KEY || '').trim();
-  if (raw && !isPlaceholderKey(raw)) {
+  if (raw && !isMissingApiKey(raw)) {
     return raw;
   }
   return '';
 }
 
-function isPlaceholderKey(apiKey: string): boolean {
+function isMissingApiKey(apiKey: string): boolean {
   const lower = apiKey.toLowerCase();
-  return !apiKey || lower.includes('placeholder') || lower.startsWith('pi_api_key_') || lower.startsWith('your_server_only');
+  return !apiKey || lower.includes('replace_me') || lower.startsWith('pi_api_key_') || lower.startsWith('your_server_only');
 }
 
 function nowTimestamp(): string {
@@ -269,7 +269,7 @@ export async function approvePiPayment(
   }
 
   const apiKey = resolveApiKey(deps);
-  if (isPlaceholderKey(apiKey)) {
+  if (isMissingApiKey(apiKey)) {
     console.error('Approve failed', 'Server PI_NETWORK_API_KEY is not configured');
     return {
       httpStatus: 500,
@@ -426,7 +426,7 @@ export async function completePiPayment(
   }
 
   const apiKey = resolveApiKey(deps);
-  if (isPlaceholderKey(apiKey)) {
+  if (isMissingApiKey(apiKey)) {
     return {
       httpStatus: 500,
       body: { success: false, error: 'Server PI_NETWORK_API_KEY is not configured' },
@@ -588,8 +588,8 @@ export async function completePiPayment(
     }
   }
 
-  const userEmail = String(input.email || `partner-${payment.user_uid.slice(0, 8)}@sirwise.store`).toLowerCase();
-  const userName = String(input.name || 'SIRWISE Partner');
+  const userEmail = String(input.email || `${payment.user_uid.slice(0, 12)}@pi.pioneer`).toLowerCase();
+  const userName = String(input.name || 'Verified Pi Pioneer');
 
   let entitlementGranted = false;
   if (!validation.isAdminTest) {
@@ -680,7 +680,7 @@ export async function cancelPiPayment(
   }
 
   const apiKey = resolveApiKey(deps);
-  if (isPlaceholderKey(apiKey)) {
+  if (isMissingApiKey(apiKey)) {
     return {
       httpStatus: 500,
       body: { success: false, error: 'Server PI_NETWORK_API_KEY is not configured' },
@@ -788,7 +788,7 @@ export async function handleIncompletePiPayment(
   }
 
   const apiKey = resolveApiKey(deps);
-  if (isPlaceholderKey(apiKey)) {
+  if (isMissingApiKey(apiKey)) {
     return {
       httpStatus: 500,
       body: { success: false, error: 'Server PI_NETWORK_API_KEY is not configured' },
@@ -948,7 +948,7 @@ export async function authorizeProductDownload(
       authorizedActor = entitlement?.userUid || completedPayment?.email || paymentId;
     } else {
       const apiKey = resolveApiKey(deps);
-      if (!isPlaceholderKey(apiKey)) {
+      if (!isMissingApiKey(apiKey)) {
         const fetchImpl = deps?.fetchImpl || fetch;
         const lookup = await fetchPiPayment(paymentId, apiKey, fetchImpl);
         if (

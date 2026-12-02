@@ -9,6 +9,13 @@
     }
   },
   "rewrites": [
+    { "source": "/api/pi/:action", "destination": "/api/pi?action=:action" },
+    { "source": "/api/products", "destination": "/api/pi?action=products" },
+    { "source": "/api/config", "destination": "/api/pi?action=config" },
+    { "source": "/api/chat", "destination": "/api/pi?action=chat" },
+    { "source": "/api/verify-payment", "destination": "/api/pi?action=verify-payment" },
+    { "source": "/api/payment/verify", "destination": "/api/pi?action=verify-payment" },
+    { "source": "/api/admin/records", "destination": "/api/pi?action=admin-records" },
     { "source": "/api/(.*)", "destination": "/api/$1" },
     { "source": "/downloads/:file", "destination": "/api/download?file=:file" },
     { "source": "/((?!api/|downloads/|pi-app-validation.txt|validation-key.txt|sitemap.xml).*)", "destination": "/index.html" }
