@@ -1,0 +1,544 @@
+%PDF-1.4
+%‚„œ”
+1 0 obj
+<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>
+endobj
+2 0 obj
+<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold >>
+endobj
+3 0 obj
+<< /Length 2466 >>
+stream
+0.043 0.075 0.169 rg
+0 712 612 80 re f
+1.0 0.843 0.0 rg
+0 708 612 4 re f
+BT
+/F2 13 Tf
+1.0 0.843 0.0 rg
+42 758 Td
+(SIRWISE GLOBAL DIGITAL KNOWLEDGE HUB) Tj
+ET
+BT
+/F1 10 Tf
+0.92 0.94 0.98 rg
+42 738 Td
+(AI Professor Masterclass & Toolkit  |  SKU-SIR-AI-PROF) Tj
+ET
+BT
+/F1 8.5 Tf
+0.75 0.80 0.88 rg
+42 722 Td
+(Licensed Digital Edition  |  Charter RC BN3583778  |  Page 1 of 4) Tj
+ET
+BT
+/F2 11.5 Tf
+0.043 0.075 0.169 rg
+42 678 Td
+(1. AI Professor System Context & Prompt Engineering) Tj
+ET
+0.85 0.68 0.0 rg
+42 672 528 1 re f
+BT
+/F1 9.8 Tf
+0.14 0.16 0.22 rg
+42 657 Td
+(The SIRWISE AI Professor Masterclass & Toolkit provides production patterns for) Tj
+ET
+BT
+/F1 9.8 Tf
+0.14 0.16 0.22 rg
+42 643.5 Td
+(designing reliable LLM tutors, structured enterprise workflows, tool-calling agents,) Tj
+ET
+BT
+/F1 9.8 Tf
+0.14 0.16 0.22 rg
+42 630 Td
+(and server-side API proxies.) Tj
+ET
+BT
+/F1 9.8 Tf
+0.14 0.16 0.22 rg
+42 612.5 Td
+(- Core Design Rule: Never dump ungrounded instructions into an LLM. Split system) Tj
+ET
+BT
+/F1 9.8 Tf
+0.14 0.16 0.22 rg
+52 599 Td
+(prompts into Role Identity, Domain Guardrails, Tool Contracts, Output Schema, and) Tj
+ET
+BT
+/F1 9.8 Tf
+0.14 0.16 0.22 rg
+52 585.5 Td
+(Verification Rules.) Tj
+ET
+BT
+/F1 9.8 Tf
+0.14 0.16 0.22 rg
+42 568 Td
+(- Security Mandate: Keep all provider API keys strictly on backend proxy routes) Tj
+ET
+BT
+/F1 9.8 Tf
+0.14 0.16 0.22 rg
+52 554.5 Td
+(\(/api/chat\) - never expose secret keys in browser JavaScript.) Tj
+ET
+BT
+/F2 11.5 Tf
+0.043 0.075 0.169 rg
+42 529 Td
+(2. Adaptive Tutoring & Pedagogical Loop Design) Tj
+ET
+0.85 0.68 0.0 rg
+42 523 528 1 re f
+BT
+/F1 9.8 Tf
+0.14 0.16 0.22 rg
+42 508 Td
+(- Step 1 \(Baseline Diagnostic\): Prompt the learner with 2 calibration questions to) Tj
+ET
+BT
+/F1 9.8 Tf
+0.14 0.16 0.22 rg
+52 494.5 Td
+(gauge technical level.) Tj
+ET
+BT
+/F1 9.8 Tf
+0.14 0.16 0.22 rg
+42 477 Td
+(- Step 2 \(Scaffolded Explanation\): Present first principles, concrete numeric) Tj
+ET
+BT
+/F1 9.8 Tf
+0.14 0.16 0.22 rg
+52 463.5 Td
+(examples, and executive summaries.) Tj
+ET
+BT
+/F1 9.8 Tf
+0.14 0.16 0.22 rg
+42 446 Td
+(- Step 3 \(Active Recall Check\): Require the student to solve a realistic scenario) Tj
+ET
+BT
+/F1 9.8 Tf
+0.14 0.16 0.22 rg
+52 432.5 Td
+(before advancing.) Tj
+ET
+0.82 0.85 0.90 rg
+42 52 528 0.75 re f
+BT
+/F1 8 Tf
+0.38 0.42 0.50 rg
+42 36 Td
+(SIRWISE Hub \(https://sirwise.vercel.app\)  |  Charter RC BN3583778  |  Support WhatsApp: +2348033584736) Tj
+ET
+BT
+/F2 8 Tf
+0.043 0.075 0.169 rg
+512 36 Td
+(Page 1 / 4) Tj
+ET
+endstream
+endobj
+4 0 obj
+<< /Type /Page /Parent 11 0 R /MediaBox [0 0 612 792] /Resources << /Font << /F1 1 0 R /F2 2 0 R >> >> /Contents 3 0 R >>
+endobj
+5 0 obj
+<< /Length 2171 >>
+stream
+0.043 0.075 0.169 rg
+0 712 612 80 re f
+1.0 0.843 0.0 rg
+0 708 612 4 re f
+BT
+/F2 13 Tf
+1.0 0.843 0.0 rg
+42 758 Td
+(SIRWISE GLOBAL DIGITAL KNOWLEDGE HUB) Tj
+ET
+BT
+/F1 10 Tf
+0.92 0.94 0.98 rg
+42 738 Td
+(AI Professor Masterclass & Toolkit  |  SKU-SIR-AI-PROF) Tj
+ET
+BT
+/F1 8.5 Tf
+0.75 0.80 0.88 rg
+42 722 Td
+(Licensed Digital Edition  |  Charter RC BN3583778  |  Page 2 of 4) Tj
+ET
+BT
+/F2 11.5 Tf
+0.043 0.075 0.169 rg
+42 678 Td
+(3. Production API Integration & Error Resilience) Tj
+ET
+0.85 0.68 0.0 rg
+42 672 528 1 re f
+BT
+/F1 9.8 Tf
+0.14 0.16 0.22 rg
+42 657 Td
+(Reliable enterprise AI systems wrap every model call with strict schema validation,) Tj
+ET
+BT
+/F1 9.8 Tf
+0.14 0.16 0.22 rg
+42 643.5 Td
+(timeout controls, and deterministic fallbacks:) Tj
+ET
+BT
+/F1 9.8 Tf
+0.14 0.16 0.22 rg
+42 626 Td
+(- Request Hygiene: Validate prompt length, sanitize untrusted inputs, and cap) Tj
+ET
+BT
+/F1 9.8 Tf
+0.14 0.16 0.22 rg
+52 612.5 Td
+(conversation history window to manage token latency and cost.) Tj
+ET
+BT
+/F1 9.8 Tf
+0.14 0.16 0.22 rg
+42 595 Td
+(- Timeout & Retry Strategy: Apply 10s-15s request timeouts with exponential) Tj
+ET
+BT
+/F1 9.8 Tf
+0.14 0.16 0.22 rg
+52 581.5 Td
+(backoff on transient 429/503 responses.) Tj
+ET
+BT
+/F1 9.8 Tf
+0.14 0.16 0.22 rg
+42 564 Td
+(- Deterministic Routing: Use explicit JSON schema outputs when automating invoice) Tj
+ET
+BT
+/F1 9.8 Tf
+0.14 0.16 0.22 rg
+52 550.5 Td
+(extraction, lead scoring, or support ticket triage.) Tj
+ET
+BT
+/F2 11.5 Tf
+0.043 0.075 0.169 rg
+42 525 Td
+(4. Context Grounding & Knowledge Retrieval \(RAG\)) Tj
+ET
+0.85 0.68 0.0 rg
+42 519 528 1 re f
+BT
+/F1 9.8 Tf
+0.14 0.16 0.22 rg
+42 504 Td
+(Eliminate hallucinated policies or numbers by retrieving authoritative internal) Tj
+ET
+BT
+/F1 9.8 Tf
+0.14 0.16 0.22 rg
+42 490.5 Td
+(documents \(charters, price catalogs, SOPs\) and instructing the model to cite verified) Tj
+ET
+BT
+/F1 9.8 Tf
+0.14 0.16 0.22 rg
+42 477 Td
+(excerpts only.) Tj
+ET
+0.82 0.85 0.90 rg
+42 52 528 0.75 re f
+BT
+/F1 8 Tf
+0.38 0.42 0.50 rg
+42 36 Td
+(SIRWISE Hub \(https://sirwise.vercel.app\)  |  Charter RC BN3583778  |  Support WhatsApp: +2348033584736) Tj
+ET
+BT
+/F2 8 Tf
+0.043 0.075 0.169 rg
+512 36 Td
+(Page 2 / 4) Tj
+ET
+endstream
+endobj
+6 0 obj
+<< /Type /Page /Parent 11 0 R /MediaBox [0 0 612 792] /Resources << /Font << /F1 1 0 R /F2 2 0 R >> >> /Contents 5 0 R >>
+endobj
+7 0 obj
+<< /Length 2395 >>
+stream
+0.043 0.075 0.169 rg
+0 712 612 80 re f
+1.0 0.843 0.0 rg
+0 708 612 4 re f
+BT
+/F2 13 Tf
+1.0 0.843 0.0 rg
+42 758 Td
+(SIRWISE GLOBAL DIGITAL KNOWLEDGE HUB) Tj
+ET
+BT
+/F1 10 Tf
+0.92 0.94 0.98 rg
+42 738 Td
+(AI Professor Masterclass & Toolkit  |  SKU-SIR-AI-PROF) Tj
+ET
+BT
+/F1 8.5 Tf
+0.75 0.80 0.88 rg
+42 722 Td
+(Licensed Digital Edition  |  Charter RC BN3583778  |  Page 3 of 4) Tj
+ET
+BT
+/F2 11.5 Tf
+0.043 0.075 0.169 rg
+42 678 Td
+(5. High-Leverage Executive Automation Prompt Library) Tj
+ET
+0.85 0.68 0.0 rg
+42 672 528 1 re f
+BT
+/F1 9.8 Tf
+0.14 0.16 0.22 rg
+42 657 Td
+(- Financial Audit Prompt: Supply sanitized P&L categories and instruct AI) Tj
+ET
+BT
+/F1 9.8 Tf
+0.14 0.16 0.22 rg
+52 643.5 Td
+(Professor to highlight margin compression, top expense drivers, and 3 cash-flow) Tj
+ET
+BT
+/F1 9.8 Tf
+0.14 0.16 0.22 rg
+52 630 Td
+(action items.) Tj
+ET
+BT
+/F1 9.8 Tf
+0.14 0.16 0.22 rg
+42 612.5 Td
+(- Legal Contract Review Checklist: Extract renewal traps, liability caps, payment) Tj
+ET
+BT
+/F1 9.8 Tf
+0.14 0.16 0.22 rg
+52 599 Td
+(terms, and IP assignment clauses into a clean review table.) Tj
+ET
+BT
+/F1 9.8 Tf
+0.14 0.16 0.22 rg
+42 581.5 Td
+(- Sales Proposal Synthesizer: Transform discovery call transcripts into tailored) Tj
+ET
+BT
+/F1 9.8 Tf
+0.14 0.16 0.22 rg
+52 568 Td
+(executive summaries aligned with prospect KPIs.) Tj
+ET
+BT
+/F1 9.8 Tf
+0.14 0.16 0.22 rg
+42 550.5 Td
+(- SOP Compiler: Convert raw operational checklists into numbered step-by-step) Tj
+ET
+BT
+/F1 9.8 Tf
+0.14 0.16 0.22 rg
+52 537 Td
+(training manuals with owner roles.) Tj
+ET
+BT
+/F2 11.5 Tf
+0.043 0.075 0.169 rg
+42 511.5 Td
+(6. Evaluation, Telemetry & Quality Assurance) Tj
+ET
+0.85 0.68 0.0 rg
+42 505.5 528 1 re f
+BT
+/F1 9.8 Tf
+0.14 0.16 0.22 rg
+42 490.5 Td
+(- Golden Test Set: Maintain 25+ representative business queries and verify output) Tj
+ET
+BT
+/F1 9.8 Tf
+0.14 0.16 0.22 rg
+52 477 Td
+(accuracy, tone, and refusal behavior after every prompt edit.) Tj
+ET
+BT
+/F1 9.8 Tf
+0.14 0.16 0.22 rg
+42 459.5 Td
+(- Human-in-the-Loop Gates: Require human approval before executing external) Tj
+ET
+BT
+/F1 9.8 Tf
+0.14 0.16 0.22 rg
+52 446 Td
+(emails, financial transfers, or database mutations.) Tj
+ET
+0.82 0.85 0.90 rg
+42 52 528 0.75 re f
+BT
+/F1 8 Tf
+0.38 0.42 0.50 rg
+42 36 Td
+(SIRWISE Hub \(https://sirwise.vercel.app\)  |  Charter RC BN3583778  |  Support WhatsApp: +2348033584736) Tj
+ET
+BT
+/F2 8 Tf
+0.043 0.075 0.169 rg
+512 36 Td
+(Page 3 / 4) Tj
+ET
+endstream
+endobj
+8 0 obj
+<< /Type /Page /Parent 11 0 R /MediaBox [0 0 612 792] /Resources << /Font << /F1 1 0 R /F2 2 0 R >> >> /Contents 7 0 R >>
+endobj
+9 0 obj
+<< /Length 1649 >>
+stream
+0.043 0.075 0.169 rg
+0 712 612 80 re f
+1.0 0.843 0.0 rg
+0 708 612 4 re f
+BT
+/F2 13 Tf
+1.0 0.843 0.0 rg
+42 758 Td
+(SIRWISE GLOBAL DIGITAL KNOWLEDGE HUB) Tj
+ET
+BT
+/F1 10 Tf
+0.92 0.94 0.98 rg
+42 738 Td
+(AI Professor Masterclass & Toolkit  |  SKU-SIR-AI-PROF) Tj
+ET
+BT
+/F1 8.5 Tf
+0.75 0.80 0.88 rg
+42 722 Td
+(Licensed Digital Edition  |  Charter RC BN3583778  |  Page 4 of 4) Tj
+ET
+BT
+/F2 11.5 Tf
+0.043 0.075 0.169 rg
+42 678 Td
+(7. Deployment & Governance Compliance) Tj
+ET
+0.85 0.68 0.0 rg
+42 672 528 1 re f
+BT
+/F1 9.8 Tf
+0.14 0.16 0.22 rg
+42 657 Td
+(Audit all AI-assisted workflows regularly for data privacy, zero PII leakage into) Tj
+ET
+BT
+/F1 9.8 Tf
+0.14 0.16 0.22 rg
+42 643.5 Td
+(unapproved logs, and accurate attribution of verified records.) Tj
+ET
+BT
+/F1 9.8 Tf
+0.14 0.16 0.22 rg
+42 626 Td
+(- Charter Alignment: Built to complement SIRWISE Global Digital Knowledge Hub) Tj
+ET
+BT
+/F1 9.8 Tf
+0.14 0.16 0.22 rg
+52 612.5 Td
+(standards \(RC BN3583778\).) Tj
+ET
+BT
+/F2 11.5 Tf
+0.043 0.075 0.169 rg
+42 587 Td
+(8. Licensed Toolkit Support) Tj
+ET
+0.85 0.68 0.0 rg
+42 581 528 1 re f
+BT
+/F1 9.8 Tf
+0.14 0.16 0.22 rg
+42 566 Td
+(Licensed exclusively to verified SIRWISE buyers.) Tj
+ET
+BT
+/F1 9.8 Tf
+0.14 0.16 0.22 rg
+42 548.5 Td
+(- Official Portal: https://sirwise.vercel.app) Tj
+ET
+BT
+/F1 9.8 Tf
+0.14 0.16 0.22 rg
+42 531 Td
+(- Direct WhatsApp Support: +2348033584736 \(https://wa.me/2348033584736\)) Tj
+ET
+0.82 0.85 0.90 rg
+42 52 528 0.75 re f
+BT
+/F1 8 Tf
+0.38 0.42 0.50 rg
+42 36 Td
+(SIRWISE Hub \(https://sirwise.vercel.app\)  |  Charter RC BN3583778  |  Support WhatsApp: +2348033584736) Tj
+ET
+BT
+/F2 8 Tf
+0.043 0.075 0.169 rg
+512 36 Td
+(Page 4 / 4) Tj
+ET
+endstream
+endobj
+10 0 obj
+<< /Type /Page /Parent 11 0 R /MediaBox [0 0 612 792] /Resources << /Font << /F1 1 0 R /F2 2 0 R >> >> /Contents 9 0 R >>
+endobj
+11 0 obj
+<< /Type /Pages /Kids [4 0 R 6 0 R 8 0 R 10 0 R] /Count 4 >>
+endobj
+12 0 obj
+<< /Type /Catalog /Pages 11 0 R >>
+endobj
+xref
+0 13
+0000000000 65535 f 
+0000000015 00000 n 
+0000000085 00000 n 
+0000000160 00000 n 
+0000002678 00000 n 
+0000002815 00000 n 
+0000005038 00000 n 
+0000005175 00000 n 
+0000007622 00000 n 
+0000007759 00000 n 
+0000009460 00000 n 
+0000009598 00000 n 
+0000009675 00000 n 
+trailer
+<< /Size 13 /Root 12 0 R >>
+startxref
+9726
+%%EOF

@@ -5,12 +5,13 @@
   "installCommand": "npm install --legacy-peer-deps",
   "functions": {
     "api/**/*.ts": {
-      "includeFiles": "data/**"
+      "includeFiles": "{data,public/downloads}/**"
     }
   },
   "rewrites": [
     { "source": "/api/(.*)", "destination": "/api/$1" },
-    { "source": "/((?!api/|pi-app-validation.txt|validation-key.txt|sitemap.xml).*)", "destination": "/index.html" }
+    { "source": "/downloads/:file", "destination": "/api/download?file=:file" },
+    { "source": "/((?!api/|downloads/|pi-app-validation.txt|validation-key.txt|sitemap.xml).*)", "destination": "/index.html" }
   ],
   "headers": [
     {
@@ -23,6 +24,32 @@
         {
           "key": "Cache-Control",
           "value": "public, max-age=0, must-revalidate"
+        }
+      ]
+    },
+    {
+      "source": "/downloads/(.*)",
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "no-store, no-cache, must-revalidate, private"
+        },
+        {
+          "key": "X-Content-Type-Options",
+          "value": "nosniff"
+        }
+      ]
+    },
+    {
+      "source": "/api/download(.*)",
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "no-store, no-cache, must-revalidate, private"
+        },
+        {
+          "key": "X-Content-Type-Options",
+          "value": "nosniff"
         }
       ]
     },

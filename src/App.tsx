@@ -88,6 +88,24 @@ export default function App() {
     return [];
   });
 
+  // Per-product signed download tokens issued strictly by verified /api/pi/complete
+  const [downloadTokens, setDownloadTokens] = useState<Record<string, { paymentId: string; token: string }>>(() => {
+    try {
+      const stored = localStorage.getItem('sirwise_download_tokens');
+      if (stored) {
+        const parsed = JSON.parse(stored);
+        if (parsed && typeof parsed === 'object') return parsed;
+      }
+    } catch (e) {}
+    return {};
+  });
+
+  const isPiNetHost =
+    typeof window !== 'undefined' &&
+    (window.location.hostname.endsWith('.pinet.com') ||
+      window.location.hostname === 'pinet.com' ||
+      window.location.hostname.includes('sirwisexa1186'));
+
   // Active verified user session state
   const [currentUser, setCurrentUser] = useState<UserProfile>(() => {
     const stored = localStorage.getItem('sirwise_hub_user');
@@ -299,9 +317,44 @@ export default function App() {
     }
   };
 
+  const recordVerifiedUnlock = (productId: string, paymentId?: string, downloadToken?: string) => {
+    if (!productId || productId === 'admin-testnet-diagnostic') return;
+    setUnlockedProductIds((prev) => {
+      const updated = Array.from(new Set([...prev, productId]));
+      try { localStorage.setItem('sirwise_unlocked_products', JSON.stringify(updated)); } catch {}
+      return updated;
+    });
+    if (paymentId || downloadToken) {
+      setDownloadTokens((prev) => {
+        const updated = {
+          ...prev,
+          [productId]: {
+            paymentId: paymentId || prev[productId]?.paymentId || '',
+            token: downloadToken || prev[productId]?.token || '',
+          },
+        };
+        try { localStorage.setItem('sirwise_download_tokens', JSON.stringify(updated)); } catch {}
+        return updated;
+      });
+    }
+  };
+
+  const getAuthorizedDownloadUrl = (product: DigitalProduct) => {
+    const filename = product.downloadUrl.split('/').pop() || 'package.pdf';
+    const tok = downloadTokens[product.id];
+    const params = new URLSearchParams({ productId: product.id });
+    if (tok?.paymentId) params.set('paymentId', tok.paymentId);
+    if (tok?.token) params.set('token', tok.token);
+    return `/downloads/${filename}?${params.toString()}`;
+  };
+
   // Handle incomplete payments: NEVER approve old payment; cancel if no txid, complete if txid exists
   const onIncompletePaymentFound = async (payment: any) => {
     console.warn("Incomplete Pi payment detected:", payment);
+    if (isPiNetHost) {
+      clearAllPaymentState();
+      return;
+    }
     try {
       const paymentId = payment?.identifier;
       const txid = payment?.transaction?.txid;
@@ -343,12 +396,8 @@ export default function App() {
         }),
       });
       const data = await res.json().catch(() => ({}));
-      if (res.ok && data?.success && data?.verified && data?.productId && data.productId !== 'admin-testnet-diagnostic') {
-        setUnlockedProductIds((prev) => {
-          const updated = Array.from(new Set([...prev, data.productId]));
-          try { localStorage.setItem('sirwise_unlocked_products', JSON.stringify(updated)); } catch {}
-          return updated;
-        });
+      if (res.ok && data?.success && data?.verified === true && data?.productId && data.productId !== 'admin-testnet-diagnostic') {
+        recordVerifiedUnlock(data.productId, data.paymentId || paymentId, data.downloadToken);
         if (data.user) {
           setCurrentUser({ ...data.user, isLoggedIn: true, role: 'buyer' });
           try { localStorage.setItem('sirwise_hub_user', JSON.stringify({ ...data.user, isLoggedIn: true })); } catch {}
@@ -570,9 +619,13 @@ export default function App() {
     await authenticateWithPi(true, ['username']);
   };
 
-  // Pi Testnet (Sandbox) User-to-App (U2A) Payment execution — Test-Pi Only
+  // Pi Testnet (Sandbox) User-to-App (U2A) Payment execution — Test-Pi Only (Vercel URL only, never PiNet)
   const handlePiTestnetPayment = async () => {
     if (!selectedProduct) return;
+    if (isPiNetHost) {
+      setPiNotice("To buy, open https://sirwise.vercel.app in Pi Browser.");
+      return;
+    }
 
     const prevPaymentId = activePaymentIdRef.current || currentPaymentId;
     clearAllPaymentState();
@@ -674,13 +727,9 @@ export default function App() {
               }),
             });
             const data = await res.json().catch(() => ({}));
-            if (res.ok && data?.success && data?.verified) {
+            if (res.ok && data?.success && data?.verified === true) {
               const targetProductId = data.productId || selectedProduct.id;
-              setUnlockedProductIds((prev) => {
-                const updated = Array.from(new Set([...prev, targetProductId]));
-                try { localStorage.setItem('sirwise_unlocked_products', JSON.stringify(updated)); } catch {}
-                return updated;
-              });
+              recordVerifiedUnlock(targetProductId, data.paymentId || paymentId, data.downloadToken);
               setCheckoutStatus({ success: true, message: 'TRANSACTION VERIFIED ✅' });
               if (data.user) {
                 setCurrentUser({ ...data.user, isLoggedIn: true, role: 'buyer' });
@@ -693,7 +742,7 @@ export default function App() {
               setPiNotice(
                 isNotFound
                   ? "Tap PAY NOW again for fresh payment"
-                  : "Unable to verify payment completion. Please tap PAY NOW again."
+                  : "Payment not verified yet"
               );
             }
           } catch (err) {
@@ -736,6 +785,10 @@ export default function App() {
 
   // Admin-Only Pi Testnet Payment Test (1 Test-Pi, never unlocks storefront items)
   const handleAdminPiTestnetTest = async () => {
+    if (isPiNetHost) {
+      setDeveloperNotice("To run Testnet payments, open https://sirwise.vercel.app in Pi Browser.");
+      return;
+    }
     setDeveloperNotice("Initializing Admin Pi Testnet payment test...");
     await ensurePiInit(true);
     if ((window as any).Pi?.createPayment) {
@@ -855,14 +908,8 @@ export default function App() {
         setIsLoadingAdminRecords(false);
       })
       .catch(() => {
-        setAdminUsers([
-          { id: 'USR-882914', name: 'Dr. Michael Adeyemi', email: 'adeyemi@exec.sirwise.com', phone: '+2348031122334', country: 'Nigeria', status: 'Verified', timestamp: '2026-10-06 01:20:11', device: 'Desktop Chrome' },
-          { id: 'USR-773821', name: 'Elena Rostova', email: 'elena.rostova@capital.ch', phone: '+41791234567', country: 'Switzerland', status: 'Verified', timestamp: '2026-10-06 02:04:33', device: 'Mobile Safari' }
-        ]);
-        setAdminLogs([
-          { id: 'AL-101', action: 'Pi Testnet (Sandbox) transaction logged for USR-882914.', timestamp: '2026-10-06 01:20:12', user: 'SYSTEM-PI', severity: 'info' },
-          { id: 'AL-102', action: 'Licensed download released for Sovereign Wealth Guide.', timestamp: '2026-10-06 02:05:00', user: 'elena.rostova@capital.ch', severity: 'info' }
-        ]);
+        setAdminUsers([]);
+        setAdminLogs([]);
         setIsLoadingAdminRecords(false);
       });
   };
@@ -1091,6 +1138,28 @@ export default function App() {
 
         </div>
       </header>
+
+      {/* PINET LISTING-ONLY BANNER — Direct buyers to https://sirwise.vercel.app */}
+      {isPiNetHost && (
+        <div className="bg-gradient-to-r from-[#FFD700]/20 via-[#0B132B] to-[#FFD700]/20 border-b border-[#FFD700]/50 py-3 px-4 text-xs">
+          <div className="max-w-7xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-3">
+            <div className="flex items-center gap-2 text-center sm:text-left">
+              <AlertTriangle className="w-4 h-4 text-[#FFD700] shrink-0" />
+              <span className="text-white font-semibold">
+                PiNet Listing View — To buy, open <span className="text-[#FFD700] font-bold">https://sirwise.vercel.app</span> in Pi Browser
+              </span>
+            </div>
+            <a
+              href="https://sirwise.vercel.app"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="px-4 py-2 bg-[#FFD700] hover:bg-yellow-400 text-[#0B132B] font-black text-[11px] rounded-xl uppercase tracking-wider font-montserrat shrink-0 transition"
+            >
+              Open https://sirwise.vercel.app
+            </a>
+          </div>
+        </div>
+      )}
 
       {/* PWA INSTALL BANNER */}
       {isInstallable && !isInstalled && (
@@ -1505,7 +1574,8 @@ export default function App() {
             {/* 8 COURSE & PRODUCT CARDS GRID */}
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
               {filteredProducts.map(p => {
-                const isProductUnlocked = unlockedProductIds.includes(p.id) || (isAdmin && unlockedProductIds.length > 0);
+                const isProductUnlocked = unlockedProductIds.includes(p.id);
+                const filename = p.downloadUrl.split('/').pop() || 'package.pdf';
 
                 return (
                   <div 
@@ -1522,6 +1592,17 @@ export default function App() {
                           e.currentTarget.src = "https://images.unsplash.com/photo-1451187580459-43490279c0fa?q=80&w=600";
                         }}
                       />
+                      {isProductUnlocked ? (
+                        <span className="absolute top-3 left-3 px-2.5 py-0.5 rounded-full bg-emerald-600/90 border border-emerald-400/50 text-white font-mono font-bold text-[9px] uppercase flex items-center gap-1">
+                          <Unlock className="w-2.5 h-2.5" />
+                          UNLOCKED
+                        </span>
+                      ) : (
+                        <span className="absolute top-3 left-3 px-2.5 py-0.5 rounded-full bg-zinc-900/90 border border-amber-500/40 text-amber-300 font-mono font-bold text-[9px] uppercase flex items-center gap-1">
+                          <Lock className="w-2.5 h-2.5" />
+                          LOCKED
+                        </span>
+                      )}
                       <span className="absolute top-3 right-3 px-2 py-0.5 rounded-full bg-black/70 border border-[#FFD700]/30 text-[#FFD700] font-mono font-bold text-[9px] uppercase">
                         {p.category}
                       </span>
@@ -1555,9 +1636,20 @@ export default function App() {
 
                     {/* Action / Buy / Unlock Button */}
                     <div className="p-4 border-t border-zinc-900 bg-zinc-950 flex gap-2">
-                      {isProductUnlocked ? (
+                      {isPiNetHost ? (
+                        <a
+                          href="https://sirwise.vercel.app"
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="w-full py-3 bg-[#FFD700] hover:bg-yellow-400 text-[#0B132B] font-black text-xs rounded-xl flex items-center justify-center gap-2 transition duration-200 uppercase tracking-wider font-montserrat shadow-md shadow-yellow-500/20 hover:shadow-yellow-500/40 hover:-translate-y-0.5 text-center"
+                        >
+                          <ExternalLink className="w-3.5 h-3.5" />
+                          <span>Open sirwise.vercel.app to Buy</span>
+                        </a>
+                      ) : isProductUnlocked ? (
                         <a 
-                          href={`/downloads/${p.downloadUrl.split('/').pop()}?email=${encodeURIComponent(currentUser.email || 'ifiok82@gmail.com')}`}
+                          href={getAuthorizedDownloadUrl(p)}
+                          download={filename}
                           className="w-full py-3 bg-emerald-600 hover:bg-emerald-500 text-white font-black text-xs rounded-xl flex items-center justify-center gap-2 transition duration-200 uppercase tracking-wider font-montserrat shadow-md shadow-emerald-600/20 hover:shadow-emerald-600/40 hover:-translate-y-0.5 text-center"
                         >
                           <Unlock className="w-3.5 h-3.5" />
@@ -1569,7 +1661,7 @@ export default function App() {
                           className="w-full py-3 bg-[#FFD700] hover:bg-yellow-400 text-[#0B132B] font-black text-xs rounded-xl flex items-center justify-center gap-2 transition duration-200 uppercase tracking-wider font-montserrat shadow-md shadow-yellow-500/20 hover:shadow-yellow-500/40 hover:-translate-y-0.5 active:scale-95"
                         >
                           <Lock className="w-3.5 h-3.5" />
-                          <span>Buy with {p.pricePI} Pi</span>
+                          <span>Pay with Pi • {p.pricePI} Pi</span>
                         </button>
                       )}
                     </div>
@@ -1615,22 +1707,26 @@ export default function App() {
             ) : (
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 {programmesList
-                  .filter(prod => unlockedProductIds.includes(prod.id) || isAdmin)
-                  .map(prod => (
-                    <div key={prod.id} className="p-4 bg-zinc-950 border border-zinc-850 hover:border-emerald-500/30 rounded-xl flex items-center justify-between gap-4 transition duration-200">
-                      <div className="space-y-1">
-                        <div className="text-white font-bold text-sm font-montserrat">{prod.name}</div>
-                        <div className="text-slate-400 text-xs font-mono">{prod.fileSize} • {prod.sku} • {prod.downloadCount}</div>
+                  .filter(prod => unlockedProductIds.includes(prod.id))
+                  .map(prod => {
+                    const filename = prod.downloadUrl.split('/').pop() || 'package.pdf';
+                    return (
+                      <div key={prod.id} className="p-4 bg-zinc-950 border border-zinc-850 hover:border-emerald-500/30 rounded-xl flex items-center justify-between gap-4 transition duration-200">
+                        <div className="space-y-1">
+                          <div className="text-white font-bold text-sm font-montserrat">{prod.name}</div>
+                          <div className="text-slate-400 text-xs font-mono">{prod.fileSize} • {prod.sku} • {prod.downloadCount}</div>
+                        </div>
+                        <a
+                          href={getAuthorizedDownloadUrl(prod)}
+                          download={filename}
+                          className="px-4 py-2.5 bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs rounded-lg uppercase font-montserrat flex items-center gap-1.5 shrink-0 transition duration-200 hover:-translate-y-0.5 shadow-md shadow-emerald-600/20"
+                        >
+                          <Download className="w-3.5 h-3.5" />
+                          Download
+                        </a>
                       </div>
-                      <a
-                        href={`/downloads/${prod.downloadUrl.split('/').pop()}?email=${encodeURIComponent(currentUser.email || 'ifiok82@gmail.com')}`}
-                        className="px-4 py-2.5 bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs rounded-lg uppercase font-montserrat flex items-center gap-1.5 shrink-0 transition duration-200 hover:-translate-y-0.5 shadow-md shadow-emerald-600/20"
-                      >
-                        <Download className="w-3.5 h-3.5" />
-                        Download
-                      </a>
-                    </div>
-                  ))}
+                    );
+                  })}
               </div>
             )}
           </div>
@@ -1990,16 +2086,16 @@ export default function App() {
           <div className="space-y-3">
             <h5 className="text-xs font-bold text-[#FFD700] uppercase tracking-wider font-montserrat">Compliance Support</h5>
             <p className="text-[11px] text-slate-400 leading-relaxed font-sans">
-              Facing questions about partner verification, download releases, or corporate charters? Connect with support specialists.
+              Facing questions about partner verification, download releases, or corporate charters? Message us on WhatsApp: <strong className="text-white">+2348033584736</strong>.
             </p>
             <a 
-              href="https://wa.me/2348030000000" 
+              href="https://wa.me/2348033584736" 
               target="_blank" 
               rel="noopener noreferrer"
               className="inline-flex items-center gap-2 px-3.5 py-2 bg-emerald-600 hover:bg-emerald-700 text-white rounded-lg text-xs font-bold transition duration-200 hover:-translate-y-0.5 shadow-md font-montserrat"
             >
               <MessageSquare className="w-4 h-4" />
-              WhatsApp Support
+              WhatsApp +2348033584736
             </a>
           </div>
 

@@ -1,0 +1,544 @@
+%PDF-1.4
+%‚„œ”
+1 0 obj
+<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>
+endobj
+2 0 obj
+<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold >>
+endobj
+3 0 obj
+<< /Length 2434 >>
+stream
+0.043 0.075 0.169 rg
+0 712 612 80 re f
+1.0 0.843 0.0 rg
+0 708 612 4 re f
+BT
+/F2 13 Tf
+1.0 0.843 0.0 rg
+42 758 Td
+(SIRWISE GLOBAL DIGITAL KNOWLEDGE HUB) Tj
+ET
+BT
+/F1 10 Tf
+0.92 0.94 0.98 rg
+42 738 Td
+(Professional Valuation Calculators Package  |  SKU-SIR-VAL-CALC) Tj
+ET
+BT
+/F1 8.5 Tf
+0.75 0.80 0.88 rg
+42 722 Td
+(Licensed Digital Edition  |  Charter RC BN3583778  |  Page 1 of 4) Tj
+ET
+BT
+/F2 11.5 Tf
+0.043 0.075 0.169 rg
+42 678 Td
+(1. Institutional Valuation Methodology Overview) Tj
+ET
+0.85 0.68 0.0 rg
+42 672 528 1 re f
+BT
+/F1 9.8 Tf
+0.14 0.16 0.22 rg
+42 657 Td
+(The SIRWISE Professional Valuation Calculators Package delivers audited mathematical) Tj
+ET
+BT
+/F1 9.8 Tf
+0.14 0.16 0.22 rg
+42 643.5 Td
+(models for Discounted Cash Flow \(DCF\), Net Present Value \(NPV\), Internal Rate of) Tj
+ET
+BT
+/F1 9.8 Tf
+0.14 0.16 0.22 rg
+42 630 Td
+(Return \(IRR\), Weighted Average Cost of Capital \(WACC\), and Equity Dilution.) Tj
+ET
+BT
+/F1 9.8 Tf
+0.14 0.16 0.22 rg
+42 612.5 Td
+(- Triangulation Rule: Never rely on a single valuation method. Cross-check) Tj
+ET
+BT
+/F1 9.8 Tf
+0.14 0.16 0.22 rg
+52 599 Td
+(intrinsic DCF value against public trading comparables and precedent M&A) Tj
+ET
+BT
+/F1 9.8 Tf
+0.14 0.16 0.22 rg
+52 585.5 Td
+(multiples.) Tj
+ET
+BT
+/F1 9.8 Tf
+0.14 0.16 0.22 rg
+42 568 Td
+(- Precision Principle: Express every key assumption \(revenue growth, EBIT margin,) Tj
+ET
+BT
+/F1 9.8 Tf
+0.14 0.16 0.22 rg
+52 554.5 Td
+(reinvestment rate, discount rate\) as an explicit driver cell.) Tj
+ET
+BT
+/F2 11.5 Tf
+0.043 0.075 0.169 rg
+42 529 Td
+(2. Discounted Cash Flow \(DCF\) & Free Cash Flow Formula) Tj
+ET
+0.85 0.68 0.0 rg
+42 523 528 1 re f
+BT
+/F1 9.8 Tf
+0.14 0.16 0.22 rg
+42 508 Td
+(- Unlevered Free Cash Flow \(UFCF\) = EBIT * \(1 - Tax Rate\) + Depreciation &) Tj
+ET
+BT
+/F1 9.8 Tf
+0.14 0.16 0.22 rg
+52 494.5 Td
+(Amortization - CapEx - Change in Net Working Capital.) Tj
+ET
+BT
+/F1 9.8 Tf
+0.14 0.16 0.22 rg
+42 477 Td
+(- Present Value Factor = 1 / \(1 + WACC\)^t for each forecast year t = 1..5 \(or) Tj
+ET
+BT
+/F1 9.8 Tf
+0.14 0.16 0.22 rg
+52 463.5 Td
+(1..10\).) Tj
+ET
+BT
+/F1 9.8 Tf
+0.14 0.16 0.22 rg
+42 446 Td
+(- Enterprise Value = Sum of Discounted UFCF + Discounted Terminal Value.) Tj
+ET
+0.82 0.85 0.90 rg
+42 52 528 0.75 re f
+BT
+/F1 8 Tf
+0.38 0.42 0.50 rg
+42 36 Td
+(SIRWISE Hub \(https://sirwise.vercel.app\)  |  Charter RC BN3583778  |  Support WhatsApp: +2348033584736) Tj
+ET
+BT
+/F2 8 Tf
+0.043 0.075 0.169 rg
+512 36 Td
+(Page 1 / 4) Tj
+ET
+endstream
+endobj
+4 0 obj
+<< /Type /Page /Parent 11 0 R /MediaBox [0 0 612 792] /Resources << /Font << /F1 1 0 R /F2 2 0 R >> >> /Contents 3 0 R >>
+endobj
+5 0 obj
+<< /Length 2456 >>
+stream
+0.043 0.075 0.169 rg
+0 712 612 80 re f
+1.0 0.843 0.0 rg
+0 708 612 4 re f
+BT
+/F2 13 Tf
+1.0 0.843 0.0 rg
+42 758 Td
+(SIRWISE GLOBAL DIGITAL KNOWLEDGE HUB) Tj
+ET
+BT
+/F1 10 Tf
+0.92 0.94 0.98 rg
+42 738 Td
+(Professional Valuation Calculators Package  |  SKU-SIR-VAL-CALC) Tj
+ET
+BT
+/F1 8.5 Tf
+0.75 0.80 0.88 rg
+42 722 Td
+(Licensed Digital Edition  |  Charter RC BN3583778  |  Page 2 of 4) Tj
+ET
+BT
+/F2 11.5 Tf
+0.043 0.075 0.169 rg
+42 678 Td
+(3. WACC & Terminal Value Sensitivity Engineering) Tj
+ET
+0.85 0.68 0.0 rg
+42 672 528 1 re f
+BT
+/F1 9.8 Tf
+0.14 0.16 0.22 rg
+42 657 Td
+(Small shifts in discount rates or perpetual growth drive over 60% of total enterprise) Tj
+ET
+BT
+/F1 9.8 Tf
+0.14 0.16 0.22 rg
+42 643.5 Td
+(value in DCF models. Always inspect both Terminal Value methods:) Tj
+ET
+BT
+/F1 9.8 Tf
+0.14 0.16 0.22 rg
+42 626 Td
+(- WACC Formula: \(E / \(D+E\)\) * Cost of Equity + \(D / \(D+E\)\) * Cost of Debt * \(1 -) Tj
+ET
+BT
+/F1 9.8 Tf
+0.14 0.16 0.22 rg
+52 612.5 Td
+(Tax Rate\).) Tj
+ET
+BT
+/F1 9.8 Tf
+0.14 0.16 0.22 rg
+42 595 Td
+(- Cost of Equity \(CAPM\): Risk-Free Rate + Beta * Equity Risk Premium +) Tj
+ET
+BT
+/F1 9.8 Tf
+0.14 0.16 0.22 rg
+52 581.5 Td
+(Country/Size Risk Adjustment.) Tj
+ET
+BT
+/F1 9.8 Tf
+0.14 0.16 0.22 rg
+42 564 Td
+(- Gordon Growth Terminal Value: UFCF_n * \(1 + g\) / \(WACC - g\), where perpetual) Tj
+ET
+BT
+/F1 9.8 Tf
+0.14 0.16 0.22 rg
+52 550.5 Td
+(growth g never exceeds long-run nominal GDP growth \(typically 2.0%-3.5%\).) Tj
+ET
+BT
+/F1 9.8 Tf
+0.14 0.16 0.22 rg
+42 533 Td
+(- Exit Multiple Cross-Check: Terminal EBITDA * Conservative Sector EV/EBITDA) Tj
+ET
+BT
+/F1 9.8 Tf
+0.14 0.16 0.22 rg
+52 519.5 Td
+(Multiple.) Tj
+ET
+BT
+/F2 11.5 Tf
+0.043 0.075 0.169 rg
+42 494 Td
+(4. NPV, IRR & Capital Budgeting Decision Rules) Tj
+ET
+0.85 0.68 0.0 rg
+42 488 528 1 re f
+BT
+/F1 9.8 Tf
+0.14 0.16 0.22 rg
+42 473 Td
+(- Accept capital projects when NPV > 0 and IRR exceeds the corporate hurdle rate) Tj
+ET
+BT
+/F1 9.8 Tf
+0.14 0.16 0.22 rg
+52 459.5 Td
+(\(WACC + execution risk buffer\).) Tj
+ET
+BT
+/F1 9.8 Tf
+0.14 0.16 0.22 rg
+42 442 Td
+(- Inspect Payback Period and Profitability Index \(PV of Future Cash Flows /) Tj
+ET
+BT
+/F1 9.8 Tf
+0.14 0.16 0.22 rg
+52 428.5 Td
+(Initial Investment\) alongside IRR.) Tj
+ET
+0.82 0.85 0.90 rg
+42 52 528 0.75 re f
+BT
+/F1 8 Tf
+0.38 0.42 0.50 rg
+42 36 Td
+(SIRWISE Hub \(https://sirwise.vercel.app\)  |  Charter RC BN3583778  |  Support WhatsApp: +2348033584736) Tj
+ET
+BT
+/F2 8 Tf
+0.043 0.075 0.169 rg
+512 36 Td
+(Page 2 / 4) Tj
+ET
+endstream
+endobj
+6 0 obj
+<< /Type /Page /Parent 11 0 R /MediaBox [0 0 612 792] /Resources << /Font << /F1 1 0 R /F2 2 0 R >> >> /Contents 5 0 R >>
+endobj
+7 0 obj
+<< /Length 2205 >>
+stream
+0.043 0.075 0.169 rg
+0 712 612 80 re f
+1.0 0.843 0.0 rg
+0 708 612 4 re f
+BT
+/F2 13 Tf
+1.0 0.843 0.0 rg
+42 758 Td
+(SIRWISE GLOBAL DIGITAL KNOWLEDGE HUB) Tj
+ET
+BT
+/F1 10 Tf
+0.92 0.94 0.98 rg
+42 738 Td
+(Professional Valuation Calculators Package  |  SKU-SIR-VAL-CALC) Tj
+ET
+BT
+/F1 8.5 Tf
+0.75 0.80 0.88 rg
+42 722 Td
+(Licensed Digital Edition  |  Charter RC BN3583778  |  Page 3 of 4) Tj
+ET
+BT
+/F2 11.5 Tf
+0.043 0.075 0.169 rg
+42 678 Td
+(5. Equity Dilution & Cap-Table Modeling Mechanics) Tj
+ET
+0.85 0.68 0.0 rg
+42 672 528 1 re f
+BT
+/F1 9.8 Tf
+0.14 0.16 0.22 rg
+42 657 Td
+(Founders frequently underestimate cumulative dilution across Pre-Seed, Seed, and) Tj
+ET
+BT
+/F1 9.8 Tf
+0.14 0.16 0.22 rg
+42 643.5 Td
+(Series A financings alongside employee option pool refreshes.) Tj
+ET
+BT
+/F1 9.8 Tf
+0.14 0.16 0.22 rg
+42 626 Td
+(- Post-Money Valuation = Pre-Money Valuation + New Investment Capital.) Tj
+ET
+BT
+/F1 9.8 Tf
+0.14 0.16 0.22 rg
+42 608.5 Td
+(- Investor Ownership % = New Investment Capital / Post-Money Valuation.) Tj
+ET
+BT
+/F1 9.8 Tf
+0.14 0.16 0.22 rg
+42 591 Td
+(- Option Pool Shuffle: Account for 10%-15% unallocated ESOP expansion inside the) Tj
+ET
+BT
+/F1 9.8 Tf
+0.14 0.16 0.22 rg
+52 577.5 Td
+(Pre-Money share price before computing Series A pricing.) Tj
+ET
+BT
+/F2 11.5 Tf
+0.043 0.075 0.169 rg
+42 552 Td
+(6. Sensitivity Matrix & Monte Carlo Sanity Checks) Tj
+ET
+0.85 0.68 0.0 rg
+42 546 528 1 re f
+BT
+/F1 9.8 Tf
+0.14 0.16 0.22 rg
+42 531 Td
+(- Build a 5x5 Two-Way Data Table crossing WACC \(+/- 1.5%\) against Terminal Growth) Tj
+ET
+BT
+/F1 9.8 Tf
+0.14 0.16 0.22 rg
+52 517.5 Td
+(\(+/- 0.75%\) to define a defensible valuation range rather than a brittle point) Tj
+ET
+BT
+/F1 9.8 Tf
+0.14 0.16 0.22 rg
+52 504 Td
+(estimate.) Tj
+ET
+BT
+/F1 9.8 Tf
+0.14 0.16 0.22 rg
+42 486.5 Td
+(- Bridge Enterprise Value to Equity Value: Equity Value = Enterprise Value + Cash) Tj
+ET
+BT
+/F1 9.8 Tf
+0.14 0.16 0.22 rg
+52 473 Td
+(& Equivalents - Total Debt - Minority Interest.) Tj
+ET
+0.82 0.85 0.90 rg
+42 52 528 0.75 re f
+BT
+/F1 8 Tf
+0.38 0.42 0.50 rg
+42 36 Td
+(SIRWISE Hub \(https://sirwise.vercel.app\)  |  Charter RC BN3583778  |  Support WhatsApp: +2348033584736) Tj
+ET
+BT
+/F2 8 Tf
+0.043 0.075 0.169 rg
+512 36 Td
+(Page 3 / 4) Tj
+ET
+endstream
+endobj
+8 0 obj
+<< /Type /Page /Parent 11 0 R /MediaBox [0 0 612 792] /Resources << /Font << /F1 1 0 R /F2 2 0 R >> >> /Contents 7 0 R >>
+endobj
+9 0 obj
+<< /Length 1731 >>
+stream
+0.043 0.075 0.169 rg
+0 712 612 80 re f
+1.0 0.843 0.0 rg
+0 708 612 4 re f
+BT
+/F2 13 Tf
+1.0 0.843 0.0 rg
+42 758 Td
+(SIRWISE GLOBAL DIGITAL KNOWLEDGE HUB) Tj
+ET
+BT
+/F1 10 Tf
+0.92 0.94 0.98 rg
+42 738 Td
+(Professional Valuation Calculators Package  |  SKU-SIR-VAL-CALC) Tj
+ET
+BT
+/F1 8.5 Tf
+0.75 0.80 0.88 rg
+42 722 Td
+(Licensed Digital Edition  |  Charter RC BN3583778  |  Page 4 of 4) Tj
+ET
+BT
+/F2 11.5 Tf
+0.043 0.075 0.169 rg
+42 678 Td
+(7. Model Audit Checklist Before Board/Investor Presentation) Tj
+ET
+0.85 0.68 0.0 rg
+42 672 528 1 re f
+BT
+/F1 9.8 Tf
+0.14 0.16 0.22 rg
+42 657 Td
+(- Confirm Balance Sheet balances \(Assets - Liabilities - Equity = 0.00\) across) Tj
+ET
+BT
+/F1 9.8 Tf
+0.14 0.16 0.22 rg
+52 643.5 Td
+(every projected period.) Tj
+ET
+BT
+/F1 9.8 Tf
+0.14 0.16 0.22 rg
+42 626 Td
+(- Verify no hardcoded override numbers remain buried inside formula ranges.) Tj
+ET
+BT
+/F1 9.8 Tf
+0.14 0.16 0.22 rg
+42 608.5 Td
+(- Check units consistency \(all figures clearly labeled in thousands or millions\).) Tj
+ET
+BT
+/F2 11.5 Tf
+0.043 0.075 0.169 rg
+42 583 Td
+(8. Licensed Package Verification & Support) Tj
+ET
+0.85 0.68 0.0 rg
+42 577 528 1 re f
+BT
+/F1 9.8 Tf
+0.14 0.16 0.22 rg
+42 562 Td
+(Issued to verified SIRWISE Hub buyers under Charter License RC BN3583778.) Tj
+ET
+BT
+/F1 9.8 Tf
+0.14 0.16 0.22 rg
+42 544.5 Td
+(- Official Hub: https://sirwise.vercel.app) Tj
+ET
+BT
+/F1 9.8 Tf
+0.14 0.16 0.22 rg
+42 527 Td
+(- Direct WhatsApp Support: +2348033584736 \(https://wa.me/2348033584736\)) Tj
+ET
+0.82 0.85 0.90 rg
+42 52 528 0.75 re f
+BT
+/F1 8 Tf
+0.38 0.42 0.50 rg
+42 36 Td
+(SIRWISE Hub \(https://sirwise.vercel.app\)  |  Charter RC BN3583778  |  Support WhatsApp: +2348033584736) Tj
+ET
+BT
+/F2 8 Tf
+0.043 0.075 0.169 rg
+512 36 Td
+(Page 4 / 4) Tj
+ET
+endstream
+endobj
+10 0 obj
+<< /Type /Page /Parent 11 0 R /MediaBox [0 0 612 792] /Resources << /Font << /F1 1 0 R /F2 2 0 R >> >> /Contents 9 0 R >>
+endobj
+11 0 obj
+<< /Type /Pages /Kids [4 0 R 6 0 R 8 0 R 10 0 R] /Count 4 >>
+endobj
+12 0 obj
+<< /Type /Catalog /Pages 11 0 R >>
+endobj
+xref
+0 13
+0000000000 65535 f 
+0000000015 00000 n 
+0000000085 00000 n 
+0000000160 00000 n 
+0000002646 00000 n 
+0000002783 00000 n 
+0000005291 00000 n 
+0000005428 00000 n 
+0000007685 00000 n 
+0000007822 00000 n 
+0000009605 00000 n 
+0000009743 00000 n 
+0000009820 00000 n 
+trailer
+<< /Size 13 /Root 12 0 R >>
+startxref
+9871
+%%EOF

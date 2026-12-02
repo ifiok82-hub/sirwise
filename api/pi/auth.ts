@@ -59,7 +59,7 @@ export default async function handler(req: ApiRequest, res: ApiResponse) {
         id: `PI-${verifiedUid.slice(0, 12)}`,
         name: verifiedUsername,
         email: syntheticEmail,
-        phone: '+0000000000',
+        phone: 'Pi Verified',
         country: 'Global',
         status: 'Pending',
         timestamp,

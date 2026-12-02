@@ -1,10 +1,13 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import path from 'node:path';
 import {
   approvePiPayment,
   completePiPayment,
   handleIncompletePiPayment,
   verifyRecordedPayment,
+  authorizeProductDownload,
   type PiPlatformPayment,
 } from '../api/_pi.js';
 import { getProductsList, type DatabaseSchema } from '../api/_store.js';
@@ -344,6 +347,85 @@ test('uses PI_NETWORK_API_KEY exclusively (never shadowed by PI_API_KEY) and emi
     else process.env.PI_NETWORK_API_KEY = prevNet;
     if (prevLegacy === undefined) delete process.env.PI_API_KEY;
     else process.env.PI_API_KEY = prevLegacy;
+  }
+});
+
+test('locks all downloads with 403 until Pi payment verified and scopes downloadToken to paid product only', async () => {
+  const store = createMemoryStore();
+  const calls: Array<{ method: string; url: string; body?: string }> = [];
+  const paymentMap: Record<string, PiPlatformPayment> = {
+    pay_pdf_1: {
+      identifier: 'pay_pdf_1',
+      user_uid: 'uid_buyer_1',
+      amount: 5,
+      direction: 'user_to_app',
+      network: 'Pi Testnet',
+      metadata: { productId: 'prod-ebook-sovereign' },
+      status: { developer_approved: true, transaction_verified: true, developer_completed: false },
+      transaction: { txid: 'tx_pdf_1', verified: true },
+    },
+  };
+  const fetchImpl = createMockPiFetch(paymentMap, calls);
+
+  // Before payment: direct URL returns 403
+  const lockedRes = await authorizeProductDownload(
+    { filename: 'sirwise-sovereign-wealth-guide.pdf' },
+    { apiKey: TEST_ONLY_KEY, getDb: store.getDb, saveDb: store.saveDb, getProducts: getProductsList }
+  );
+  assert.equal(lockedRes.ok, false);
+  if (!lockedRes.ok) assert.equal(lockedRes.httpStatus, 403);
+
+  // Verify payment for prod-ebook-sovereign only
+  const completeRes = await completePiPayment(
+    {
+      paymentId: 'pay_pdf_1',
+      txid: 'tx_pdf_1',
+      expectedUserUid: 'uid_buyer_1',
+      productIdHint: 'prod-ebook-sovereign',
+    },
+    { apiKey: TEST_ONLY_KEY, fetchImpl, getDb: store.getDb, saveDb: store.saveDb, getProducts: getProductsList }
+  );
+  assert.equal(completeRes.httpStatus, 200);
+  assert.equal(completeRes.body.verified, true);
+  assert.ok(completeRes.body.downloadToken);
+
+  // Paid product unlocks with real multi-page PDF
+  const unlockedRes = await authorizeProductDownload(
+    {
+      filename: 'sirwise-sovereign-wealth-guide.pdf',
+      productId: 'prod-ebook-sovereign',
+      paymentId: 'pay_pdf_1',
+      token: String(completeRes.body.downloadToken),
+    },
+    { apiKey: TEST_ONLY_KEY, getDb: store.getDb, saveDb: store.saveDb, getProducts: getProductsList }
+  );
+  assert.equal(unlockedRes.ok, true);
+
+  // Unpaid product stays 403 even if buyer reuses paymentId/token from another product
+  const crossProductRes = await authorizeProductDownload(
+    {
+      filename: 'sirwise-mba-program-kit.pdf',
+      productId: 'prod-course-mba',
+      paymentId: 'pay_pdf_1',
+      token: String(completeRes.body.downloadToken),
+    },
+    { apiKey: TEST_ONLY_KEY, getDb: store.getDb, saveDb: store.saveDb, getProducts: getProductsList }
+  );
+  assert.equal(crossProductRes.ok, false);
+  if (!crossProductRes.ok) assert.equal(crossProductRes.httpStatus, 403);
+});
+
+test('every catalog product maps to a real valid multi-page PDF in public/downloads/', () => {
+  const products = getProductsList();
+  assert.equal(products.length, 8);
+  for (const prod of products) {
+    assert.ok(prod.downloadUrl.startsWith('/downloads/') && prod.downloadUrl.endsWith('.pdf'));
+    const fullPath = path.resolve(process.cwd(), 'public', 'downloads', path.basename(prod.downloadUrl));
+    assert.equal(fs.existsSync(fullPath), true, `Missing PDF for ${prod.id}`);
+    const content = fs.readFileSync(fullPath, 'latin1');
+    assert.ok(content.startsWith('%PDF-1.4'), `Invalid PDF header for ${prod.id}`);
+    const pageMatches = content.match(/\/Type\s*\/Page\b/g) || [];
+    assert.ok(pageMatches.length >= 3, `Expected >= 3 pages for ${prod.id}, got ${pageMatches.length}`);
   }
 });
 

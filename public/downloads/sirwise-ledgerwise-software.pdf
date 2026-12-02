@@ -1,0 +1,544 @@
+%PDF-1.4
+%‚„œ”
+1 0 obj
+<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>
+endobj
+2 0 obj
+<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold >>
+endobj
+3 0 obj
+<< /Length 2557 >>
+stream
+0.043 0.075 0.169 rg
+0 712 612 80 re f
+1.0 0.843 0.0 rg
+0 708 612 4 re f
+BT
+/F2 13 Tf
+1.0 0.843 0.0 rg
+42 758 Td
+(SIRWISE GLOBAL DIGITAL KNOWLEDGE HUB) Tj
+ET
+BT
+/F1 10 Tf
+0.92 0.94 0.98 rg
+42 738 Td
+(LedgerWise Cloud Accounting Software  |  SKU-SIR-LEDGER-ACC) Tj
+ET
+BT
+/F1 8.5 Tf
+0.75 0.80 0.88 rg
+42 722 Td
+(Licensed Digital Edition  |  Charter RC BN3583778  |  Page 1 of 4) Tj
+ET
+BT
+/F2 11.5 Tf
+0.043 0.075 0.169 rg
+42 678 Td
+(1. LedgerWise System Architecture & Chart of Accounts) Tj
+ET
+0.85 0.68 0.0 rg
+42 672 528 1 re f
+BT
+/F1 9.8 Tf
+0.14 0.16 0.22 rg
+42 657 Td
+(LedgerWise Cloud Accounting Software delivers double-entry bookkeeping, automated) Tj
+ET
+BT
+/F1 9.8 Tf
+0.14 0.16 0.22 rg
+42 643.5 Td
+(invoicing, balance sheet reconciliation, and localized tax matrices for agencies,) Tj
+ET
+BT
+/F1 9.8 Tf
+0.14 0.16 0.22 rg
+42 630 Td
+(SMBs, and digital merchants.) Tj
+ET
+BT
+/F1 9.8 Tf
+0.14 0.16 0.22 rg
+42 612.5 Td
+(- Core Double-Entry Principle: Every transaction posts balanced Debits and Credits) Tj
+ET
+BT
+/F1 9.8 Tf
+0.14 0.16 0.22 rg
+52 599 Td
+(across numbered Chart of Accounts codes \(1000 Assets, 2000 Liabilities, 3000) Tj
+ET
+BT
+/F1 9.8 Tf
+0.14 0.16 0.22 rg
+52 585.5 Td
+(Equity, 4000 Revenue, 5000 COGS, 6000 OpEx\).) Tj
+ET
+BT
+/F1 9.8 Tf
+0.14 0.16 0.22 rg
+42 568 Td
+(- Offline-First Resilience: Queue journal entries locally when connectivity drops) Tj
+ET
+BT
+/F1 9.8 Tf
+0.14 0.16 0.22 rg
+52 554.5 Td
+(and reconcile deterministically upon sync.) Tj
+ET
+BT
+/F2 11.5 Tf
+0.043 0.075 0.169 rg
+42 529 Td
+(2. Automated Billing & Client Invoicing Workflow) Tj
+ET
+0.85 0.68 0.0 rg
+42 523 528 1 re f
+BT
+/F1 9.8 Tf
+0.14 0.16 0.22 rg
+42 508 Td
+(- Sequential Invoice Numbering: Enforce immutable INV-YYYY-NNNN identifiers with) Tj
+ET
+BT
+/F1 9.8 Tf
+0.14 0.16 0.22 rg
+52 494.5 Td
+(due dates, currency codes, and itemized tax breakdowns.) Tj
+ET
+BT
+/F1 9.8 Tf
+0.14 0.16 0.22 rg
+42 477 Td
+(- Aging Receivables Tracker: Automatically flag invoices at 15, 30, 60, and 90+) Tj
+ET
+BT
+/F1 9.8 Tf
+0.14 0.16 0.22 rg
+52 463.5 Td
+(days overdue for collections follow-up.) Tj
+ET
+BT
+/F1 9.8 Tf
+0.14 0.16 0.22 rg
+42 446 Td
+(- Payment Matching: Reconcile settlement references directly against Accounts) Tj
+ET
+BT
+/F1 9.8 Tf
+0.14 0.16 0.22 rg
+52 432.5 Td
+(Receivable \(Code 1200\) and Payment Processing Fees \(Code 6350\).) Tj
+ET
+0.82 0.85 0.90 rg
+42 52 528 0.75 re f
+BT
+/F1 8 Tf
+0.38 0.42 0.50 rg
+42 36 Td
+(SIRWISE Hub \(https://sirwise.vercel.app\)  |  Charter RC BN3583778  |  Support WhatsApp: +2348033584736) Tj
+ET
+BT
+/F2 8 Tf
+0.043 0.075 0.169 rg
+512 36 Td
+(Page 1 / 4) Tj
+ET
+endstream
+endobj
+4 0 obj
+<< /Type /Page /Parent 11 0 R /MediaBox [0 0 612 792] /Resources << /Font << /F1 1 0 R /F2 2 0 R >> >> /Contents 3 0 R >>
+endobj
+5 0 obj
+<< /Length 2245 >>
+stream
+0.043 0.075 0.169 rg
+0 712 612 80 re f
+1.0 0.843 0.0 rg
+0 708 612 4 re f
+BT
+/F2 13 Tf
+1.0 0.843 0.0 rg
+42 758 Td
+(SIRWISE GLOBAL DIGITAL KNOWLEDGE HUB) Tj
+ET
+BT
+/F1 10 Tf
+0.92 0.94 0.98 rg
+42 738 Td
+(LedgerWise Cloud Accounting Software  |  SKU-SIR-LEDGER-ACC) Tj
+ET
+BT
+/F1 8.5 Tf
+0.75 0.80 0.88 rg
+42 722 Td
+(Licensed Digital Edition  |  Charter RC BN3583778  |  Page 2 of 4) Tj
+ET
+BT
+/F2 11.5 Tf
+0.043 0.075 0.169 rg
+42 678 Td
+(3. Dynamic Balance Sheet & Trial Balance Automation) Tj
+ET
+0.85 0.68 0.0 rg
+42 672 528 1 re f
+BT
+/F1 9.8 Tf
+0.14 0.16 0.22 rg
+42 657 Td
+(LedgerWise compiles real-time Trial Balances verifying Total Debits = Total Credits at) Tj
+ET
+BT
+/F1 9.8 Tf
+0.14 0.16 0.22 rg
+42 643.5 Td
+(every timestamp before generating IFRS/GAAP-aligned financial statements.) Tj
+ET
+BT
+/F1 9.8 Tf
+0.14 0.16 0.22 rg
+42 626 Td
+(- Income Statement Rollup: Revenue minus Cost of Goods Sold = Gross Profit; Gross) Tj
+ET
+BT
+/F1 9.8 Tf
+0.14 0.16 0.22 rg
+52 612.5 Td
+(Profit minus Operating Expenses = EBITDA and Net Income.) Tj
+ET
+BT
+/F1 9.8 Tf
+0.14 0.16 0.22 rg
+42 595 Td
+(- Balance Sheet Equation: Total Assets = Total Liabilities + Shareholders Equity) Tj
+ET
+BT
+/F1 9.8 Tf
+0.14 0.16 0.22 rg
+52 581.5 Td
+(\(including Retained Earnings auto-closed from Net Income\).) Tj
+ET
+BT
+/F1 9.8 Tf
+0.14 0.16 0.22 rg
+42 564 Td
+(- Bank Reconciliation Checklist: Match statement ending balances line-by-line) Tj
+ET
+BT
+/F1 9.8 Tf
+0.14 0.16 0.22 rg
+52 550.5 Td
+(against Cash at Bank \(Code 1010\) weekly.) Tj
+ET
+BT
+/F2 11.5 Tf
+0.043 0.075 0.169 rg
+42 525 Td
+(4. Localized Tax Matrix & VAT/Withholding Setup) Tj
+ET
+0.85 0.68 0.0 rg
+42 519 528 1 re f
+BT
+/F1 9.8 Tf
+0.14 0.16 0.22 rg
+42 504 Td
+(Configure jurisdictional VAT, Sales Tax, and Withholding Tax rates per product SKU and) Tj
+ET
+BT
+/F1 9.8 Tf
+0.14 0.16 0.22 rg
+42 490.5 Td
+(customer region so tax liabilities accrue into dedicated payable ledgers \(Code 2200\)) Tj
+ET
+BT
+/F1 9.8 Tf
+0.14 0.16 0.22 rg
+42 477 Td
+(rather than distorting net revenue.) Tj
+ET
+0.82 0.85 0.90 rg
+42 52 528 0.75 re f
+BT
+/F1 8 Tf
+0.38 0.42 0.50 rg
+42 36 Td
+(SIRWISE Hub \(https://sirwise.vercel.app\)  |  Charter RC BN3583778  |  Support WhatsApp: +2348033584736) Tj
+ET
+BT
+/F2 8 Tf
+0.043 0.075 0.169 rg
+512 36 Td
+(Page 2 / 4) Tj
+ET
+endstream
+endobj
+6 0 obj
+<< /Type /Page /Parent 11 0 R /MediaBox [0 0 612 792] /Resources << /Font << /F1 1 0 R /F2 2 0 R >> >> /Contents 5 0 R >>
+endobj
+7 0 obj
+<< /Length 2393 >>
+stream
+0.043 0.075 0.169 rg
+0 712 612 80 re f
+1.0 0.843 0.0 rg
+0 708 612 4 re f
+BT
+/F2 13 Tf
+1.0 0.843 0.0 rg
+42 758 Td
+(SIRWISE GLOBAL DIGITAL KNOWLEDGE HUB) Tj
+ET
+BT
+/F1 10 Tf
+0.92 0.94 0.98 rg
+42 738 Td
+(LedgerWise Cloud Accounting Software  |  SKU-SIR-LEDGER-ACC) Tj
+ET
+BT
+/F1 8.5 Tf
+0.75 0.80 0.88 rg
+42 722 Td
+(Licensed Digital Edition  |  Charter RC BN3583778  |  Page 3 of 4) Tj
+ET
+BT
+/F2 11.5 Tf
+0.043 0.075 0.169 rg
+42 678 Td
+(5. Multi-User Role Permissions & Audit Controls) Tj
+ET
+0.85 0.68 0.0 rg
+42 672 528 1 re f
+BT
+/F1 9.8 Tf
+0.14 0.16 0.22 rg
+42 657 Td
+(Prevent internal treasury leakage by enforcing strict separation of duties across team) Tj
+ET
+BT
+/F1 9.8 Tf
+0.14 0.16 0.22 rg
+42 643.5 Td
+(members:) Tj
+ET
+BT
+/F1 9.8 Tf
+0.14 0.16 0.22 rg
+42 626 Td
+(- Bookkeeper Role: Create draft bills, categorize expenses, and upload receipts;) Tj
+ET
+BT
+/F1 9.8 Tf
+0.14 0.16 0.22 rg
+52 612.5 Td
+(cannot finalize bank disbursements or delete posted journals.) Tj
+ET
+BT
+/F1 9.8 Tf
+0.14 0.16 0.22 rg
+42 595 Td
+(- Controller Role: Review trial balance variances, post month-end) Tj
+ET
+BT
+/F1 9.8 Tf
+0.14 0.16 0.22 rg
+52 581.5 Td
+(accruals/depreciation, and lock closed accounting periods.) Tj
+ET
+BT
+/F1 9.8 Tf
+0.14 0.16 0.22 rg
+42 564 Td
+(- Executive/Auditor Role: Read-only access to complete timestamped audit logs, tax) Tj
+ET
+BT
+/F1 9.8 Tf
+0.14 0.16 0.22 rg
+52 550.5 Td
+(filings, and cash-flow dashboards.) Tj
+ET
+BT
+/F2 11.5 Tf
+0.043 0.075 0.169 rg
+42 525 Td
+(6. Month-End Close Standard Operating Procedure \(5-Day Close\)) Tj
+ET
+0.85 0.68 0.0 rg
+42 519 528 1 re f
+BT
+/F1 9.8 Tf
+0.14 0.16 0.22 rg
+42 504 Td
+(- Day 1: Import bank feeds and reconcile petty cash.) Tj
+ET
+BT
+/F1 9.8 Tf
+0.14 0.16 0.22 rg
+42 486.5 Td
+(- Day 2: Verify all customer invoices and vendor bills are accrued.) Tj
+ET
+BT
+/F1 9.8 Tf
+0.14 0.16 0.22 rg
+42 469 Td
+(- Day 3: Post payroll, depreciation, and prepaid expense amortizations.) Tj
+ET
+BT
+/F1 9.8 Tf
+0.14 0.16 0.22 rg
+42 451.5 Td
+(- Day 4: Review P&L variance against budget \(>10% swings explained\).) Tj
+ET
+BT
+/F1 9.8 Tf
+0.14 0.16 0.22 rg
+42 434 Td
+(- Day 5: Lock period and export executive management packet.) Tj
+ET
+0.82 0.85 0.90 rg
+42 52 528 0.75 re f
+BT
+/F1 8 Tf
+0.38 0.42 0.50 rg
+42 36 Td
+(SIRWISE Hub \(https://sirwise.vercel.app\)  |  Charter RC BN3583778  |  Support WhatsApp: +2348033584736) Tj
+ET
+BT
+/F2 8 Tf
+0.043 0.075 0.169 rg
+512 36 Td
+(Page 3 / 4) Tj
+ET
+endstream
+endobj
+8 0 obj
+<< /Type /Page /Parent 11 0 R /MediaBox [0 0 612 792] /Resources << /Font << /F1 1 0 R /F2 2 0 R >> >> /Contents 7 0 R >>
+endobj
+9 0 obj
+<< /Length 1726 >>
+stream
+0.043 0.075 0.169 rg
+0 712 612 80 re f
+1.0 0.843 0.0 rg
+0 708 612 4 re f
+BT
+/F2 13 Tf
+1.0 0.843 0.0 rg
+42 758 Td
+(SIRWISE GLOBAL DIGITAL KNOWLEDGE HUB) Tj
+ET
+BT
+/F1 10 Tf
+0.92 0.94 0.98 rg
+42 738 Td
+(LedgerWise Cloud Accounting Software  |  SKU-SIR-LEDGER-ACC) Tj
+ET
+BT
+/F1 8.5 Tf
+0.75 0.80 0.88 rg
+42 722 Td
+(Licensed Digital Edition  |  Charter RC BN3583778  |  Page 4 of 4) Tj
+ET
+BT
+/F2 11.5 Tf
+0.043 0.075 0.169 rg
+42 678 Td
+(7. Data Backup, Export & Compliance Standards) Tj
+ET
+0.85 0.68 0.0 rg
+42 672 528 1 re f
+BT
+/F1 9.8 Tf
+0.14 0.16 0.22 rg
+42 657 Td
+(Export full general ledger CSV/JSON archives and PDF financial packets monthly for) Tj
+ET
+BT
+/F1 9.8 Tf
+0.14 0.16 0.22 rg
+42 643.5 Td
+(statutory external audit readiness and tax inspection compliance.) Tj
+ET
+BT
+/F1 9.8 Tf
+0.14 0.16 0.22 rg
+42 626 Td
+(- Period Locking: Never overwrite historical posted journals; use reversing) Tj
+ET
+BT
+/F1 9.8 Tf
+0.14 0.16 0.22 rg
+52 612.5 Td
+(adjustment entries to preserve transparent audit history.) Tj
+ET
+BT
+/F2 11.5 Tf
+0.043 0.075 0.169 rg
+42 587 Td
+(8. Licensed Software Documentation & Support) Tj
+ET
+0.85 0.68 0.0 rg
+42 581 528 1 re f
+BT
+/F1 9.8 Tf
+0.14 0.16 0.22 rg
+42 566 Td
+(Licensed under SIRWISE Global Digital Hub Charter RC BN3583778.) Tj
+ET
+BT
+/F1 9.8 Tf
+0.14 0.16 0.22 rg
+42 548.5 Td
+(- Official Portal: https://sirwise.vercel.app) Tj
+ET
+BT
+/F1 9.8 Tf
+0.14 0.16 0.22 rg
+42 531 Td
+(- Direct WhatsApp Support: +2348033584736 \(https://wa.me/2348033584736\)) Tj
+ET
+0.82 0.85 0.90 rg
+42 52 528 0.75 re f
+BT
+/F1 8 Tf
+0.38 0.42 0.50 rg
+42 36 Td
+(SIRWISE Hub \(https://sirwise.vercel.app\)  |  Charter RC BN3583778  |  Support WhatsApp: +2348033584736) Tj
+ET
+BT
+/F2 8 Tf
+0.043 0.075 0.169 rg
+512 36 Td
+(Page 4 / 4) Tj
+ET
+endstream
+endobj
+10 0 obj
+<< /Type /Page /Parent 11 0 R /MediaBox [0 0 612 792] /Resources << /Font << /F1 1 0 R /F2 2 0 R >> >> /Contents 9 0 R >>
+endobj
+11 0 obj
+<< /Type /Pages /Kids [4 0 R 6 0 R 8 0 R 10 0 R] /Count 4 >>
+endobj
+12 0 obj
+<< /Type /Catalog /Pages 11 0 R >>
+endobj
+xref
+0 13
+0000000000 65535 f 
+0000000015 00000 n 
+0000000085 00000 n 
+0000000160 00000 n 
+0000002769 00000 n 
+0000002906 00000 n 
+0000005203 00000 n 
+0000005340 00000 n 
+0000007785 00000 n 
+0000007922 00000 n 
+0000009700 00000 n 
+0000009838 00000 n 
+0000009915 00000 n 
+trailer
+<< /Size 13 /Root 12 0 R >>
+startxref
+9966
+%%EOF

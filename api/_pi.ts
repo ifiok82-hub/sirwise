@@ -1,3 +1,6 @@
+import crypto from 'crypto';
+import fs from 'fs';
+import path from 'path';
 import {
   getDatabase,
   saveDatabase,
@@ -60,6 +63,79 @@ function isPlaceholderKey(apiKey: string): boolean {
 
 function nowTimestamp(): string {
   return new Date().toISOString().replace('T', ' ').substring(0, 19);
+}
+
+function getSigningSecret(deps?: PiServiceDeps): string {
+  const explicit = String(process.env.DOWNLOAD_TOKEN_SECRET || '').trim();
+  if (explicit) return explicit;
+  const apiKey = resolveApiKey(deps);
+  if (apiKey) return apiKey;
+  return 'sirwise-local-dev-download-hmac-key';
+}
+
+export function issueDownloadToken(
+  payload: { productId: string; paymentId: string; txid: string; userUid: string },
+  deps?: PiServiceDeps
+): string {
+  const exp = Date.now() + 30 * 24 * 60 * 60 * 1000;
+  const body = Buffer.from(
+    JSON.stringify({
+      productId: payload.productId,
+      paymentId: payload.paymentId,
+      txid: payload.txid,
+      userUid: payload.userUid,
+      exp,
+    }),
+    'utf-8'
+  ).toString('base64url');
+  const sig = crypto.createHmac('sha256', getSigningSecret(deps)).update(body).digest('base64url');
+  return `${body}.${sig}`;
+}
+
+export function verifyDownloadToken(
+  token: string,
+  expectedProductId: string,
+  deps?: PiServiceDeps
+): { valid: boolean; paymentId?: string; txid?: string; userUid?: string } {
+  const parts = String(token || '').trim().split('.');
+  if (parts.length !== 2) return { valid: false };
+  const [body, sig] = parts;
+  if (!body || !sig) return { valid: false };
+
+  const expectedSig = crypto.createHmac('sha256', getSigningSecret(deps)).update(body).digest('base64url');
+  const sigBuf = Buffer.from(sig);
+  const expBuf = Buffer.from(expectedSig);
+  if (sigBuf.length !== expBuf.length || !crypto.timingSafeEqual(sigBuf, expBuf)) {
+    return { valid: false };
+  }
+
+  try {
+    const parsed = JSON.parse(Buffer.from(body, 'base64url').toString('utf-8'));
+    if (!parsed || parsed.productId !== expectedProductId) return { valid: false };
+    if (!parsed.exp || Number(parsed.exp) < Date.now()) return { valid: false };
+    if (!parsed.paymentId || !parsed.txid) return { valid: false };
+    return {
+      valid: true,
+      paymentId: String(parsed.paymentId),
+      txid: String(parsed.txid),
+      userUid: String(parsed.userUid || ''),
+    };
+  } catch {
+    return { valid: false };
+  }
+}
+
+export function parseCookieHeader(cookieHeader?: string): Record<string, string> {
+  const out: Record<string, string> = {};
+  if (!cookieHeader) return out;
+  for (const part of cookieHeader.split(';')) {
+    const idx = part.indexOf('=');
+    if (idx <= 0) continue;
+    const k = part.slice(0, idx).trim();
+    const v = part.slice(idx + 1).trim();
+    if (k) out[k] = v;
+  }
+  return out;
 }
 
 async function fetchWithTimeout(
@@ -372,6 +448,15 @@ export async function completePiPayment(
     if (record.txid && record.txid !== txid) {
       return { httpStatus: 409, body: { success: false, error: 'txid mismatch on already-completed payment' } };
     }
+    const existingToken = issueDownloadToken(
+      {
+        productId: record.productId,
+        paymentId,
+        txid: record.txid || txid,
+        userUid: record.userUid,
+      },
+      deps
+    );
     return {
       httpStatus: 200,
       body: {
@@ -383,6 +468,7 @@ export async function completePiPayment(
         paymentId,
         txid: record.txid || txid,
         productId: record.productId,
+        downloadToken: existingToken,
       },
     };
   }
@@ -479,9 +565,26 @@ export async function completePiPayment(
         httpStatus: 502,
         body: {
           success: false,
+          verified: false,
           error: `Pi complete failed (${completeRes.status})${errText ? `: ${errText.slice(0, 160)}` : ''}`,
         },
       };
+    }
+
+    const completedPayload = (await completeRes.json().catch(() => null)) as PiPlatformPayment | null;
+    if (completedPayload && completedPayload.status && completedPayload.status.developer_completed !== true) {
+      // Re-query GET /v2/payments/{paymentId} to confirm completion status
+      const verifyLookup = await fetchPiPayment(paymentId, apiKey, fetchImpl);
+      if (!verifyLookup.ok || verifyLookup.payment.status?.developer_completed !== true || !verifyLookup.payment.transaction?.txid) {
+        return {
+          httpStatus: 402,
+          body: {
+            success: false,
+            verified: false,
+            error: 'Payment not verified yet by Pi Platform',
+          },
+        };
+      }
     }
   }
 
@@ -511,7 +614,7 @@ export async function completePiPayment(
       id: `USR-${payment.user_uid.slice(0, 8).toUpperCase()}`,
       name: userName,
       email: userEmail,
-      phone: String(input.phone || '+2348000000000'),
+      phone: String(input.phone || 'Pi Verified'),
       country: String(input.country || 'Global'),
       status: 'Verified',
       timestamp: ts,
@@ -538,6 +641,18 @@ export async function completePiPayment(
   });
   saveDb(db);
 
+  const downloadToken = !validation.isAdminTest
+    ? issueDownloadToken(
+        {
+          productId: validation.productId,
+          paymentId,
+          txid,
+          userUid: payment.user_uid,
+        },
+        deps
+      )
+    : undefined;
+
   return {
     httpStatus: 200,
     body: {
@@ -549,6 +664,7 @@ export async function completePiPayment(
       productId: validation.productId,
       amount: validation.expectedAmount,
       entitlementGranted,
+      downloadToken,
       user,
     },
   };
@@ -747,5 +863,151 @@ export function verifyRecordedPayment(
       productId: matched.productId,
       user,
     },
+  };
+}
+
+export async function authorizeProductDownload(
+  input: {
+    filename?: string;
+    productId?: string;
+    paymentId?: string;
+    token?: string;
+    cookieHeader?: string;
+  },
+  deps?: PiServiceDeps
+): Promise<
+  | { ok: true; productId: string; productName: string; filename: string; filePath: string; actor: string }
+  | { ok: false; httpStatus: number; error: string }
+> {
+  const safeName = path.basename(String(input.filename || '').trim());
+  const getProducts = deps?.getProducts || getProductsList;
+  const products = getProducts();
+
+  const product = products.find((p) => {
+    if (safeName && p.downloadUrl.endsWith(`/${safeName}`)) return true;
+    if (input.productId && p.id === input.productId) return true;
+    return false;
+  });
+
+  if (!product) {
+    return { ok: false, httpStatus: 403, error: 'Protected resource not found or unauthorized' };
+  }
+
+  const targetFilename = path.basename(product.downloadUrl);
+  const candidates = [
+    path.resolve(process.cwd(), 'public', 'downloads', targetFilename),
+    path.resolve('/var/task', 'public', 'downloads', targetFilename),
+  ];
+  const filePath = candidates.find((p) => fs.existsSync(p));
+  if (!filePath) {
+    return { ok: false, httpStatus: 404, error: 'Downloadable package file is not available' };
+  }
+
+  const getDb = deps?.getDb || getDatabase;
+  const saveDb = deps?.saveDb || saveDatabase;
+  const db = getDb();
+
+  // Collect candidate signed tokens from query + HttpOnly cookie
+  const candidateTokens: string[] = [];
+  if (input.token) candidateTokens.push(String(input.token));
+  const cookies = parseCookieHeader(input.cookieHeader);
+  if (cookies.sirwise_entitlements) {
+    try {
+      const decoded = decodeURIComponent(cookies.sirwise_entitlements);
+      for (const t of decoded.split(',')) {
+        if (t.trim()) candidateTokens.push(t.trim());
+      }
+    } catch {}
+  }
+
+  let authorizedActor = '';
+  for (const tok of candidateTokens) {
+    const check = verifyDownloadToken(tok, product.id, deps);
+    if (check.valid) {
+      authorizedActor = check.userUid || check.paymentId || 'verified-pioneer';
+      break;
+    }
+  }
+
+  // Fallback check against server payment ledger or live Pi Platform GET /v2/payments/{paymentId}
+  const paymentId = String(input.paymentId || '').trim();
+  if (!authorizedActor && paymentId) {
+    const entitlement = (db.entitlements || []).find(
+      (e) => e.paymentId === paymentId && e.productId === product.id && Boolean(e.txid)
+    );
+    const completedPayment = (db.piPayments || []).find(
+      (p) =>
+        p.paymentId === paymentId &&
+        p.productId === product.id &&
+        p.status === 'completed' &&
+        p.fulfilled === true &&
+        Boolean(p.txid)
+    );
+
+    if (entitlement || completedPayment) {
+      authorizedActor = entitlement?.userUid || completedPayment?.email || paymentId;
+    } else {
+      const apiKey = resolveApiKey(deps);
+      if (!isPlaceholderKey(apiKey)) {
+        const fetchImpl = deps?.fetchImpl || fetch;
+        const lookup = await fetchPiPayment(paymentId, apiKey, fetchImpl);
+        if (
+          lookup.ok &&
+          lookup.payment.status?.developer_completed === true &&
+          !lookup.payment.status?.cancelled &&
+          !lookup.payment.status?.user_cancelled &&
+          Boolean(lookup.payment.transaction?.txid)
+        ) {
+          const val = validatePaymentAgainstCatalog(lookup.payment, products, product.id);
+          if (val.ok && !val.isAdminTest && val.productId === product.id) {
+            authorizedActor = lookup.payment.user_uid || paymentId;
+          }
+        }
+      }
+    }
+  }
+
+  if (!authorizedActor) {
+    db.auditLogs = db.auditLogs || [];
+    db.auditLogs.unshift({
+      id: `AL-${Date.now()}`,
+      action: `Blocked unauthorized direct download attempt for "${targetFilename}".`,
+      timestamp: nowTimestamp(),
+      user: 'unverified',
+      severity: 'critical',
+    });
+    saveDb(db);
+    return {
+      ok: false,
+      httpStatus: 403,
+      error: 'Download locked. Complete verified Pi payment for this product first.',
+    };
+  }
+
+  db.downloads = db.downloads || [];
+  db.downloads.push({
+    id: `DL-${Math.floor(100000 + Math.random() * 900000)}`,
+    productId: product.id,
+    productName: product.name,
+    userEmail: authorizedActor,
+    timestamp: nowTimestamp(),
+  });
+  db.auditLogs = db.auditLogs || [];
+  db.auditLogs.unshift({
+    id: `AL-${Date.now()}`,
+    action: `Authorized download released for ${targetFilename} (${product.id}).`,
+    timestamp: nowTimestamp(),
+    user: authorizedActor,
+    severity: 'info',
+  });
+  saveDb(db);
+
+  return {
+    ok: true,
+    productId: product.id,
+    productName: product.name,
+    filename: targetFilename,
+    filePath,
+    actor: authorizedActor,
   };
 }

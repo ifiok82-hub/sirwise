@@ -12,6 +12,8 @@ import {
   cancelPiPayment,
   handleIncompletePiPayment,
   verifyRecordedPayment,
+  authorizeProductDownload,
+  parseCookieHeader,
 } from './api/_pi.js';
 
 dotenv.config();
@@ -127,7 +129,7 @@ function getProducts() {
       "image": "/assets/programmes/classroom_opt.jpg",
       "altText": "Executive classroom with presentation board",
       "fileSize": "48.2 MB",
-      "downloadUrl": "/downloads/sirwise-mba-program-kit.zip"
+      "downloadUrl": "/downloads/sirwise-mba-program-kit.pdf"
     }
   ];
 }
@@ -262,7 +264,7 @@ app.post('/api/pi/auth', async (req: Request, res: Response) => {
         id: `PI-${String(verifiedUid).slice(0, 12)}`,
         name: verifiedUsername,
         email: syntheticEmail,
-        phone: '+0000000000',
+        phone: 'Pi Verified',
         country: 'Global',
         status: 'Pending',
         timestamp,
@@ -333,6 +335,17 @@ app.post('/api/pi/complete', async (req: Request, res: Response) => {
       { paymentId, txid, expectedUserUid: userUid, productIdHint: productId, email, name, phone, country, device },
       { getDb: getDatabase, saveDb: saveDatabase, getProducts }
     );
+    if (result.httpStatus === 200 && result.body?.verified && result.body?.downloadToken) {
+      const cookies = parseCookieHeader(req.headers.cookie);
+      const existing = cookies.sirwise_entitlements
+        ? decodeURIComponent(cookies.sirwise_entitlements).split(',').filter(Boolean)
+        : [];
+      const merged = Array.from(new Set([...existing, String(result.body.downloadToken)])).slice(-20);
+      res.setHeader(
+        'Set-Cookie',
+        `sirwise_entitlements=${encodeURIComponent(merged.join(','))}; Path=/; Max-Age=2592000; HttpOnly; Secure; SameSite=None`
+      );
+    }
     res.status(result.httpStatus).json(result.body);
   } catch (err: any) {
     console.error('Pi complete error:', err?.message || 'Unknown error');
@@ -402,66 +415,48 @@ app.all('/api/pi/sandbox-verify', (req: Request, res: Response) => {
 
 
 
-// Protect /downloads route server-side: if not verified, redirect to verify portal
-app.get('/downloads/:filename', (req: Request, res: Response) => {
+// Protect /downloads route server-side: strictly require verified Pi payment for that exact product
+app.get('/downloads/:filename', async (req: Request, res: Response) => {
+  res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate, private');
+  res.setHeader('Pragma', 'no-cache');
+  res.setHeader('X-Content-Type-Options', 'nosniff');
+
   try {
-    const { filename } = req.params;
-    const { email } = req.query;
+    const filename = String(req.params.filename || '');
+    const productId = typeof req.query.productId === 'string' ? req.query.productId : undefined;
+    const paymentId = typeof req.query.paymentId === 'string' ? req.query.paymentId : undefined;
+    const token = typeof req.query.token === 'string' ? req.query.token : undefined;
 
-    if (!email) {
-      return res.redirect('/?error=not_verified');
-    }
-
-    const db = getDatabase();
-    const verifiedUser = db.users.find(
-      u => u.email.toLowerCase() === (email as string).toLowerCase() && u.status === 'Verified'
+    const auth = await authorizeProductDownload(
+      {
+        filename,
+        productId,
+        paymentId,
+        token,
+        cookieHeader: req.headers.cookie,
+      },
+      { getDb: getDatabase, saveDb: saveDatabase, getProducts }
     );
-    const isAdmin = (email as string).toLowerCase() === 'ifiok82@gmail.com';
 
-    if (!verifiedUser && !isAdmin) {
-      // Record failed unauthorized download attempt to audit log
-      db.auditLogs.unshift({
-        id: `AL-${Date.now()}`,
-        action: `Unauthorized download attempt for "${filename}" without valid verification token.`,
-        timestamp: new Date().toISOString().replace('T', ' ').substring(0, 19),
-        user: (email as string).toLowerCase() || 'Anonymous',
-        severity: 'critical'
-      });
-      saveDatabase(db);
-      return res.redirect('/?error=not_verified');
+    if (!auth.ok) {
+      const accept = String(req.headers.accept || '');
+      if (accept.includes('text/html')) {
+        return res
+          .status(auth.httpStatus)
+          .type('html')
+          .send(
+            `<!doctype html><html><head><meta charset="utf-8"><meta http-equiv="refresh" content="2;url=/?error=not_verified"><title>403 Forbidden - SIRWISE</title></head><body style="background:#0B132B;color:#fff;font-family:sans-serif;text-align:center;padding:48px;"><h1>403 Forbidden - Payment Verification Required</h1><p>This digital package is locked until your Pi payment is verified.</p><p><a href="/" style="color:#FFD700;font-weight:bold;">Return to SIRWISE Checkout</a></p></body></html>`
+          );
+      }
+      return res.status(auth.httpStatus).json({ success: false, verified: false, error: auth.error });
     }
 
-    // Register active download metric
-    const products = getProducts();
-    const product = products.find((p: any) => p.downloadUrl.endsWith(filename));
-    
-    db.downloads.push({
-      id: `DL-${Math.floor(100000 + Math.random() * 900000)}`,
-      productId: product?.id || 'unknown',
-      productName: product?.name || filename,
-      userEmail: (email as string).toLowerCase(),
-      timestamp: new Date().toISOString().replace('T', ' ').substring(0, 19)
-    });
-    
-    db.auditLogs.unshift({
-      id: `AL-${Date.now()}`,
-      action: `Downloaded product file: ${filename}`,
-      timestamp: new Date().toISOString().replace('T', ' ').substring(0, 19),
-      user: (email as string).toLowerCase(),
-      severity: 'info'
-    });
-    
-    saveDatabase(db);
-
-    const filePath = path.resolve(__dirname, 'public', 'downloads', filename);
-    if (fs.existsSync(filePath)) {
-      res.sendFile(filePath);
-    } else {
-      res.status(404).send('Resource file not found on server.');
-    }
+    res.setHeader('Content-Type', 'application/pdf');
+    res.setHeader('Content-Disposition', `attachment; filename="${auth.filename}"`);
+    return res.sendFile(auth.filePath);
   } catch (err) {
     console.error('Download route failure:', err);
-    res.status(500).send('An error occurred while fetching your download package.');
+    return res.status(500).json({ success: false, error: 'Failed to serve licensed package' });
   }
 });
 
