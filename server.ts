@@ -142,6 +142,10 @@ function getProducts() {
 }
 
 // Unified /api/pi dispatcher matching Vercel production Serverless Function
+app.all('/api/pi/:action', async (req: Request, res: Response) => {
+  (req.query as Record<string, any>).action = req.params.action;
+  await piHandler(req as any, res as any);
+});
 app.all('/api/pi', async (req: Request, res: Response) => {
   await piHandler(req as any, res as any);
 });

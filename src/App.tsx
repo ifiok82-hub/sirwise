@@ -66,6 +66,8 @@ interface VerifiedUserRecord {
   device: string;
 }
 
+const API_BASE = 'https://sirwise.vercel.app/api';
+
 export default function App() {
   const { isInstallable, isInstalled, install } = usePWAInstall();
 
@@ -266,7 +268,7 @@ export default function App() {
 
   // Sync products dynamically if API available
   useEffect(() => {
-    fetch('/api/pi?action=products')
+    fetch(`${API_BASE}/pi?action=products`)
       .then(res => {
         if (!res.ok) throw new Error('API products not ready');
         return res.json();
@@ -321,10 +323,13 @@ export default function App() {
   const getAuthorizedDownloadUrl = (product: DigitalProduct) => {
     const filename = product.downloadUrl.split('/').pop() || 'package.pdf';
     const tok = downloadTokens[product.id];
-    const params = new URLSearchParams({ productId: product.id });
+    const params = new URLSearchParams({
+      file: filename,
+      productId: product.id,
+    });
     if (tok?.paymentId) params.set('paymentId', tok.paymentId);
     if (tok?.token) params.set('token', tok.token);
-    return `/downloads/${filename}?${params.toString()}`;
+    return `${API_BASE}/download?${params.toString()}`;
   };
 
   // Handle incomplete payments: NEVER approve old payment; cancel if no txid, complete if txid exists
@@ -345,7 +350,7 @@ export default function App() {
             new Promise((resolve) => setTimeout(resolve, 4000)),
           ]).catch(() => {});
         }
-        await fetch('/api/pi', {
+        await fetch(`${API_BASE}/pi/cancel`, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ action: 'cancel', paymentId }),
@@ -361,7 +366,7 @@ export default function App() {
         ]).catch(() => {});
       }
 
-      const res = await fetch('/api/pi', {
+      const res = await fetch(`${API_BASE}/pi/complete`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
@@ -605,7 +610,7 @@ export default function App() {
 
     // Cancel any previous leftover payment in the background before starting a fresh one
     if (prevPaymentId) {
-      fetch('/api/pi', {
+      fetch(`${API_BASE}/pi/cancel`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ action: 'cancel', paymentId: prevPaymentId }),
@@ -647,7 +652,7 @@ export default function App() {
           activePaymentIdRef.current = paymentId;
           setCurrentPaymentId(paymentId);
           console.log("Approve called", paymentId);
-          const res = await fetch('/api/pi', {
+          const res = await fetch(`${API_BASE}/pi/approve`, {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({
@@ -662,7 +667,7 @@ export default function App() {
             const rawMsg = data?.error || `HTTP ${res.status}`;
             console.error("Approve failed", paymentId, res.status, rawMsg);
             clearAllPaymentState();
-            fetch('/api/pi', {
+            fetch(`${API_BASE}/pi/cancel`, {
               method: 'POST',
               headers: { 'Content-Type': 'application/json' },
               body: JSON.stringify({ action: 'cancel', paymentId }),
@@ -687,7 +692,7 @@ export default function App() {
           activePaymentIdRef.current = null;
           setCurrentPaymentId(null);
           try {
-            const res = await fetch('/api/pi', {
+            const res = await fetch(`${API_BASE}/pi/complete`, {
               method: 'POST',
               headers: { 'Content-Type': 'application/json' },
               body: JSON.stringify({
@@ -731,7 +736,7 @@ export default function App() {
           console.log("Pi payment cancelled by user:", paymentId);
           clearAllPaymentState();
           if (paymentId) {
-            fetch('/api/pi', {
+            fetch(`${API_BASE}/pi/cancel`, {
               method: 'POST',
               headers: { 'Content-Type': 'application/json' },
               body: JSON.stringify({ action: 'cancel', paymentId })
@@ -776,7 +781,7 @@ export default function App() {
         }, {
           onReadyForServerApproval: async (paymentId: string) => {
             console.log("Approve called", paymentId);
-            const res = await fetch('/api/pi', {
+            const res = await fetch(`${API_BASE}/pi/approve`, {
               method: 'POST',
               headers: { 'Content-Type': 'application/json' },
               body: JSON.stringify({
@@ -795,7 +800,7 @@ export default function App() {
             console.log("Approve success", paymentId);
           },
           onReadyForServerCompletion: async (paymentId: string, txid: string) => {
-            const res = await fetch('/api/pi', {
+            const res = await fetch(`${API_BASE}/pi/complete`, {
               method: 'POST',
               headers: { 'Content-Type': 'application/json' },
               body: JSON.stringify({
@@ -817,7 +822,7 @@ export default function App() {
           },
           onCancel: async (paymentId: string) => {
             if (paymentId) {
-              await fetch('/api/pi', {
+              await fetch(`${API_BASE}/pi/cancel`, {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify({ action: 'cancel', paymentId })
@@ -838,7 +843,7 @@ export default function App() {
 
     // Outside Pi Browser: check server configuration status cleanly without spoofing payments
     try {
-      const res = await fetch('/api/pi?action=config');
+      const res = await fetch(`${API_BASE}/pi?action=config`);
       const cfg = await res.json().catch(() => ({}));
       const configured = Boolean(cfg?.PI_NETWORK_API_KEY_CONFIGURED);
       setDeveloperNotice(
@@ -868,7 +873,7 @@ export default function App() {
   // Fetch admin records from server
   const fetchAdminRecords = () => {
     setIsLoadingAdminRecords(true);
-    fetch('/api/pi?action=admin-records')
+    fetch(`${API_BASE}/pi?action=admin-records`)
       .then(res => {
         if (!res.ok) throw new Error("Unauthorized access");
         return res.json();
@@ -950,7 +955,7 @@ export default function App() {
     setIsChatLoading(true);
 
     try {
-      const response = await fetch('/api/pi', {
+      const response = await fetch(`${API_BASE}/pi?action=chat`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({

@@ -149,6 +149,9 @@ export function isAllowedSirwiseOrigin(origin?: string): boolean {
       host.endsWith('.pinet.com') ||
       host.endsWith('.minepi.com') ||
       host.endsWith('.piappengine.com') ||
+      host.endsWith('.pi.app') ||
+      host.endsWith('.pi-browser.app') ||
+      host.endsWith('.pi.network') ||
       host === 'appstudio.pi.network' ||
       host === 'develop.pi.network' ||
       host.endsWith('.vercel.app') ||

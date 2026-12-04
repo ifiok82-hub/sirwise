@@ -2,6 +2,13 @@
   "users": [],
   "auditLogs": [
     {
+      "id": "AL-1796382086955",
+      "action": "Blocked unauthorized direct download attempt for \"sirwise-mba-program-kit.pdf\".",
+      "timestamp": "2026-12-04 11:01:26",
+      "user": "unverified",
+      "severity": "critical"
+    },
+    {
       "id": "AL-1796374994726",
       "action": "Blocked unauthorized direct download attempt for \"sirwise-mba-program-kit.pdf\".",
       "timestamp": "2026-12-04 09:03:14",

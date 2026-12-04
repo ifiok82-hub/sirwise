@@ -9,7 +9,12 @@ export default async function handler(req: ApiRequest, res: ApiResponse) {
   res.setHeader('X-Content-Type-Options', 'nosniff');
 
   if (req.method === 'OPTIONS') {
-    res.status(204).send('');
+    res.status(204);
+    if (typeof (res as any).end === 'function') {
+      (res as any).end();
+    } else {
+      res.send('');
+    }
     return;
   }
 
