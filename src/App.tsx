@@ -100,12 +100,6 @@ export default function App() {
     return {};
   });
 
-  const isPiNetHost =
-    typeof window !== 'undefined' &&
-    (window.location.hostname.endsWith('.pinet.com') ||
-      window.location.hostname === 'pinet.com' ||
-      window.location.hostname.includes('sirwisexa1186'));
-
   // Active verified user session state
   const [currentUser, setCurrentUser] = useState<UserProfile>(() => {
     const stored = localStorage.getItem('sirwise_hub_user');
@@ -134,7 +128,7 @@ export default function App() {
     };
   });
 
-  const isAdmin = currentUser.role === 'admin' || currentUser.email.toLowerCase() === 'ifiok82@gmail.com';
+  const isAdmin = currentUser.role === 'admin' || currentUser.email.toLowerCase() === 'goyedagosmessenterprise@gmail.com';
 
   // Admin and inactivity lockout tracking
   const [adminPassword, setAdminPassword] = useState('');
@@ -336,10 +330,6 @@ export default function App() {
   // Handle incomplete payments: NEVER approve old payment; cancel if no txid, complete if txid exists
   const onIncompletePaymentFound = async (payment: any) => {
     console.warn("Incomplete Pi payment detected:", payment);
-    if (isPiNetHost) {
-      clearAllPaymentState();
-      return;
-    }
     try {
       const paymentId = payment?.identifier;
       const txid = payment?.transaction?.txid;
@@ -605,13 +595,9 @@ export default function App() {
     await authenticateWithPi(true, ['username']);
   };
 
-  // Pi Testnet (Sandbox) User-to-App (U2A) Payment execution — Test-Pi Only (Vercel URL only, never PiNet)
+  // Pi Testnet (Sandbox) User-to-App (U2A) Payment execution — Test-Pi Only (PiNet + Vercel)
   const handlePiTestnetPayment = async () => {
     if (!selectedProduct) return;
-    if (isPiNetHost) {
-      setPiNotice("To buy, open https://sirwise.vercel.app in Pi Browser.");
-      return;
-    }
 
     const prevPaymentId = activePaymentIdRef.current || currentPaymentId;
     clearAllPaymentState();
@@ -773,10 +759,6 @@ export default function App() {
 
   // Admin-Only Pi Testnet Payment Test (1 Test-Pi, never unlocks storefront items)
   const handleAdminPiTestnetTest = async () => {
-    if (isPiNetHost) {
-      setDeveloperNotice("To run Testnet payments, open https://sirwise.vercel.app in Pi Browser.");
-      return;
-    }
     setDeveloperNotice("Initializing Admin Pi Testnet payment test...");
     await ensurePiInit(true);
     if ((window as any).Pi?.createPayment) {
@@ -822,7 +804,7 @@ export default function App() {
                 txid,
                 userUid: activeUser.uid,
                 productId: 'admin-testnet-diagnostic',
-                email: 'ifiok82@gmail.com',
+                email: 'goyedagosmessenterprise@gmail.com',
                 name: 'Ifiok Enyiema',
               }),
             });
@@ -1130,28 +1112,6 @@ export default function App() {
         </div>
       </header>
 
-      {/* PINET LISTING-ONLY BANNER — Direct buyers to https://sirwise.vercel.app */}
-      {isPiNetHost && (
-        <div className="bg-gradient-to-r from-[#FFD700]/20 via-[#0B132B] to-[#FFD700]/20 border-b border-[#FFD700]/50 py-3 px-4 text-xs">
-          <div className="max-w-7xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-3">
-            <div className="flex items-center gap-2 text-center sm:text-left">
-              <AlertTriangle className="w-4 h-4 text-[#FFD700] shrink-0" />
-              <span className="text-white font-semibold">
-                PiNet Listing View — To buy, open <span className="text-[#FFD700] font-bold">https://sirwise.vercel.app</span> in Pi Browser
-              </span>
-            </div>
-            <a
-              href="https://sirwise.vercel.app"
-              target="_blank"
-              rel="noopener noreferrer"
-              className="px-4 py-2 bg-[#FFD700] hover:bg-yellow-400 text-[#0B132B] font-black text-[11px] rounded-xl uppercase tracking-wider font-montserrat shrink-0 transition"
-            >
-              Open https://sirwise.vercel.app
-            </a>
-          </div>
-        </div>
-      )}
-
       {/* PWA INSTALL BANNER */}
       {isInstallable && !isInstalled && (
         <div className="bg-gradient-to-r from-zinc-950 via-[#0B132B] to-zinc-950 border-b border-zinc-800 py-2 px-4 text-xs">
@@ -1431,6 +1391,19 @@ export default function App() {
                 </div>
               </div>
 
+              <div className="mt-6 p-4 bg-black/60 rounded-xl border border-zinc-800 text-xs text-slate-300 space-y-1.5">
+                <div className="text-[10px] text-[#FFD700] uppercase font-bold">Verified Channels & Direct Support</div>
+                <div>
+                  PiNet Primary Portal: <a href="https://sirwisexa1186.pinet.com" target="_blank" rel="noopener noreferrer" className="text-[#FFD700] hover:underline">https://sirwisexa1186.pinet.com</a>
+                </div>
+                <div>
+                  Web App Portal: <a href="https://sirwise.vercel.app" target="_blank" rel="noopener noreferrer" className="text-[#FFD700] hover:underline">https://sirwise.vercel.app</a>
+                </div>
+                <div>
+                  Email: <a href="mailto:goyedagosmessenterprise@gmail.com" className="text-[#FFD700] hover:underline">goyedagosmessenterprise@gmail.com</a> • WhatsApp: <a href="https://wa.me/2348033584736" target="_blank" rel="noopener noreferrer" className="text-emerald-400 font-bold hover:underline">+2348033584736</a>
+                </div>
+              </div>
+
               <div className="mt-8 flex flex-wrap gap-3 pt-4 border-t border-zinc-800">
                 <button
                   onClick={() => navigateTo('/privacy')}
@@ -1627,17 +1600,7 @@ export default function App() {
 
                     {/* Action / Buy / Unlock Button */}
                     <div className="p-4 border-t border-zinc-900 bg-zinc-950 flex gap-2">
-                      {isPiNetHost ? (
-                        <a
-                          href="https://sirwise.vercel.app"
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          className="w-full py-3 bg-[#FFD700] hover:bg-yellow-400 text-[#0B132B] font-black text-xs rounded-xl flex items-center justify-center gap-2 transition duration-200 uppercase tracking-wider font-montserrat shadow-md shadow-yellow-500/20 hover:shadow-yellow-500/40 hover:-translate-y-0.5 text-center"
-                        >
-                          <ExternalLink className="w-3.5 h-3.5" />
-                          <span>Open sirwise.vercel.app to Buy</span>
-                        </a>
-                      ) : isProductUnlocked ? (
+                      {isProductUnlocked ? (
                         <a 
                           href={getAuthorizedDownloadUrl(p)}
                           download={filename}
@@ -2079,6 +2042,10 @@ export default function App() {
             <p className="text-[11px] text-slate-400 leading-relaxed font-sans">
               Operated by <strong className="text-white">Ifiok Enyiema</strong>. Questions about verification or download releases? Email <a href="mailto:goyedagosmessenterprise@gmail.com" className="text-[#FFD700] hover:underline">goyedagosmessenterprise@gmail.com</a> or message WhatsApp <strong className="text-white">+2348033584736</strong>.
             </p>
+            <div className="text-[10px] text-slate-400 space-y-1 font-mono">
+              <div>PiNet: <a href="https://sirwisexa1186.pinet.com" target="_blank" rel="noopener noreferrer" className="text-[#FFD700] hover:underline">https://sirwisexa1186.pinet.com</a></div>
+              <div>Web: <a href="https://sirwise.vercel.app" target="_blank" rel="noopener noreferrer" className="text-[#FFD700] hover:underline">https://sirwise.vercel.app</a></div>
+            </div>
             <a 
               href="https://wa.me/2348033584736" 
               target="_blank" 

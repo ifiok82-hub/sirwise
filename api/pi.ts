@@ -15,6 +15,7 @@ import {
   handleIncompletePiPayment,
   verifyRecordedPayment,
   parseCookieHeader,
+  applyPiCors,
 } from './_pi.js';
 
 const APP_STUDIO_LOGIN_URL =
@@ -45,8 +46,14 @@ function getAction(req: ApiRequest): string {
 }
 
 export default async function handler(req: ApiRequest, res: ApiResponse) {
+  applyPiCors(req, res);
   res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate, private');
   res.setHeader('X-Content-Type-Options', 'nosniff');
+
+  if (req.method === 'OPTIONS') {
+    res.status(204).send('');
+    return;
+  }
 
   const action = getAction(req);
   const body = parseBody(req);

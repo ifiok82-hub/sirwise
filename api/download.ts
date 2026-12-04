@@ -1,11 +1,17 @@
 import fs from 'fs';
 import { type ApiRequest, type ApiResponse } from './_store.js';
-import { authorizeProductDownload } from './_pi.js';
+import { authorizeProductDownload, applyPiCors } from './_pi.js';
 
 export default async function handler(req: ApiRequest, res: ApiResponse) {
+  applyPiCors(req, res);
   res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate, private');
   res.setHeader('Pragma', 'no-cache');
   res.setHeader('X-Content-Type-Options', 'nosniff');
+
+  if (req.method === 'OPTIONS') {
+    res.status(204).send('');
+    return;
+  }
 
   if (req.method !== 'GET') {
     res.status(405).json({ success: false, error: 'Method not allowed' });

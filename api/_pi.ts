@@ -138,6 +138,39 @@ export function parseCookieHeader(cookieHeader?: string): Record<string, string>
   return out;
 }
 
+export function isAllowedSirwiseOrigin(origin?: string): boolean {
+  if (!origin) return false;
+  try {
+    const u = new URL(origin);
+    const host = u.hostname.toLowerCase();
+    return (
+      host === 'sirwisexa1186.pinet.com' ||
+      host === 'sirwise.vercel.app' ||
+      host.endsWith('.pinet.com') ||
+      host.endsWith('.minepi.com') ||
+      host.endsWith('.piappengine.com') ||
+      host === 'appstudio.pi.network' ||
+      host === 'develop.pi.network' ||
+      host.endsWith('.vercel.app') ||
+      host === 'localhost' ||
+      host === '127.0.0.1'
+    );
+  } catch {
+    return false;
+  }
+}
+
+export function applyPiCors(req: { headers?: Record<string, any> }, res: { setHeader: (name: string, value: string | string[]) => any }) {
+  const originHeader = typeof req.headers?.origin === 'string' ? req.headers.origin.trim() : '';
+  if (originHeader && isAllowedSirwiseOrigin(originHeader)) {
+    res.setHeader('Access-Control-Allow-Origin', originHeader);
+    res.setHeader('Vary', 'Origin');
+    res.setHeader('Access-Control-Allow-Credentials', 'true');
+  }
+  res.setHeader('Access-Control-Allow-Methods', 'GET, POST, DELETE, OPTIONS');
+  res.setHeader('Access-Control-Allow-Headers', 'Content-Type, Authorization, X-Requested-With');
+}
+
 async function fetchWithTimeout(
   fetchImpl: typeof fetch,
   url: string,
@@ -572,19 +605,28 @@ export async function completePiPayment(
     }
 
     const completedPayload = (await completeRes.json().catch(() => null)) as PiPlatformPayment | null;
-    if (completedPayload && completedPayload.status && completedPayload.status.developer_completed !== true) {
-      // Re-query GET /v2/payments/{paymentId} to confirm completion status
-      const verifyLookup = await fetchPiPayment(paymentId, apiKey, fetchImpl);
-      if (!verifyLookup.ok || verifyLookup.payment.status?.developer_completed !== true || !verifyLookup.payment.transaction?.txid) {
-        return {
-          httpStatus: 402,
-          body: {
-            success: false,
-            verified: false,
-            error: 'Payment not verified yet by Pi Platform',
-          },
-        };
-      }
+    const verifyLookup = await fetchPiPayment(paymentId, apiKey, fetchImpl);
+    const verifiedPayment = verifyLookup.ok ? verifyLookup.payment : completedPayload;
+    const verifiedTxid = verifiedPayment?.transaction?.txid;
+    const verifiedCompleted = verifiedPayment?.status?.developer_completed === true;
+    const verifiedAmount = Number(verifiedPayment?.amount);
+
+    if (
+      !verifiedPayment ||
+      !verifiedCompleted ||
+      !verifiedTxid ||
+      verifiedTxid !== txid ||
+      !Number.isFinite(verifiedAmount) ||
+      Math.abs(verifiedAmount - validation.expectedAmount) > 1e-6
+    ) {
+      return {
+        httpStatus: 402,
+        body: {
+          success: false,
+          verified: false,
+          error: 'Payment not verified yet by Pi Platform',
+        },
+      };
     }
   }
 

@@ -463,5 +463,21 @@ test('consolidated /api/pi handler dispatches config and products cleanly', asyn
   await piHandler({ method: 'GET', query: { action: 'products' }, headers: {} } as any, prods.res);
   assert.equal(prods.read().statusCode, 200);
   assert.equal((prods.read().payload as any[]).length, 8);
+
+  const pinetCors = createMockRes();
+  await piHandler(
+    { method: 'OPTIONS', query: {}, headers: { origin: 'https://sirwisexa1186.pinet.com' } } as any,
+    pinetCors.res
+  );
+  assert.equal(pinetCors.read().statusCode, 204);
+  assert.equal(pinetCors.read().headers['access-control-allow-origin'], 'https://sirwisexa1186.pinet.com');
+
+  const vercelCors = createMockRes();
+  await piHandler(
+    { method: 'OPTIONS', query: {}, headers: { origin: 'https://sirwise.vercel.app' } } as any,
+    vercelCors.res
+  );
+  assert.equal(vercelCors.read().statusCode, 204);
+  assert.equal(vercelCors.read().headers['access-control-allow-origin'], 'https://sirwise.vercel.app');
 });
 
