@@ -108,17 +108,25 @@ export default function App() {
     if (stored) {
       try {
         const parsed = JSON.parse(stored);
+        const nameStr = String(parsed?.name || '').trim();
+        const emailStr = String(parsed?.email || '').trim();
+        const phoneStr = String(parsed?.phone || '').trim();
         if (
-          !parsed?.email ||
-          !String(parsed.email).includes('@') ||
-          String(parsed.email).endsWith('.store') ||
-          parsed.phone === 'PI-BROWSER-AUTH'
+          !emailStr ||
+          !emailStr.includes('@') ||
+          emailStr.endsWith('.store') ||
+          emailStr.includes('example.com') ||
+          /\budo\b/i.test(nameStr) ||
+          (phoneStr && !/^\+\d/.test(phoneStr)) ||
+          phoneStr === 'PI-BROWSER-AUTH'
         ) {
           localStorage.removeItem('sirwise_hub_user');
         } else {
           return { ...parsed, isLoggedIn: true };
         }
-      } catch (e) { }
+      } catch (e) {
+        localStorage.removeItem('sirwise_hub_user');
+      }
     }
     return {
       email: '',
@@ -191,11 +199,15 @@ export default function App() {
   const [isPiAuthenticating, setIsPiAuthenticating] = useState(false);
   const [piNotice, setPiNotice] = useState('');
   const [currentPaymentId, setCurrentPaymentId] = useState<string | null>(null);
+  const [paymentStatus, setPaymentStatus] = useState<string | null>(null);
   const piInitPromiseRef = useRef<Promise<boolean> | null>(null);
   const piInitVerifiedRef = useRef(false);
   const piAuthInFlightRef = useRef(false);
   const piAuthPromiseRef = useRef<Promise<{ uid: string; username: string } | null> | null>(null);
   const activePaymentIdRef = useRef<string | null>(null);
+  const activePaymentTsRef = useRef<number>(0);
+  const triedPaymentIdsRef = useRef<Set<string>>(new Set());
+  const noticeShownRef = useRef<boolean>(false);
 
   // True only after Pi.init() receives a Pi Browser / App Studio host bridge response (never user-agent)
   const [isPiBrowser, setIsPiBrowser] = useState<boolean>(false);
@@ -283,20 +295,64 @@ export default function App() {
 
   const clearAllPaymentState = () => {
     activePaymentIdRef.current = null;
+    activePaymentTsRef.current = 0;
     setCurrentPaymentId(null);
+    setPaymentStatus(null);
     setIsSubmittingCheckout(false);
     const staleKeys = [
+      'pi_paymentId',
+      'pi_payment',
+      'pi_payment_id',
+      'paymentId',
       'sirwise_paymentId',
       'sirwise_pending_payment',
       'sirwise_last_payment_id',
-      'pi_payment_id',
-      'paymentId',
+      'sirwise_payment_ts',
+      'sirwise_payment_status',
     ];
     for (const k of staleKeys) {
       try { localStorage.removeItem(k); } catch {}
       try { sessionStorage.removeItem(k); } catch {}
     }
   };
+
+  // Automatically purge any expired (>5 min) or cancelled/expired cached payment state on page load
+  useEffect(() => {
+    const fiveMinutesMs = 5 * 60 * 1000;
+    try {
+      const rawPayment = localStorage.getItem('pi_payment') || localStorage.getItem('sirwise_pending_payment');
+      const rawId = localStorage.getItem('pi_paymentId') || localStorage.getItem('sirwise_paymentId');
+      const rawStatus = String(localStorage.getItem('sirwise_payment_status') || '').toLowerCase();
+      const rawTs = Number(localStorage.getItem('sirwise_payment_ts') || 0);
+
+      let expired = false;
+      if (rawPayment) {
+        try {
+          const parsed = JSON.parse(rawPayment);
+          const status = String(parsed?.status || rawStatus || '').toLowerCase();
+          const ts = Number(parsed?.timestamp || parsed?.createdAt || rawTs || 0);
+          if (status === 'expired' || status === 'cancelled' || !ts || Date.now() - ts > fiveMinutesMs) {
+            expired = true;
+          }
+        } catch {
+          expired = true;
+        }
+      } else if (rawId) {
+        if (rawStatus === 'expired' || rawStatus === 'cancelled' || !rawTs || Date.now() - rawTs > fiveMinutesMs) {
+          expired = true;
+        }
+      } else if (rawStatus === 'expired' || rawStatus === 'cancelled') {
+        expired = true;
+      }
+
+      if (expired || rawId || rawPayment) {
+        clearAllPaymentState();
+      }
+    } catch {
+      clearAllPaymentState();
+    }
+    setPiNotice('');
+  }, []);
 
   const recordVerifiedUnlock = (productId: string, paymentId?: string, downloadToken?: string) => {
     if (!productId || productId === 'admin-testnet-diagnostic') return;
@@ -605,11 +661,13 @@ export default function App() {
     if (!selectedProduct) return;
 
     const prevPaymentId = activePaymentIdRef.current || currentPaymentId;
+    const prevAgeMs = activePaymentTsRef.current ? Date.now() - activePaymentTsRef.current : Infinity;
     clearAllPaymentState();
     setPiNotice('');
+    noticeShownRef.current = false;
 
-    // Cancel any previous leftover payment in the background before starting a fresh one
-    if (prevPaymentId) {
+    // Cancel only a recent leftover in-session payment (<5m); never reuse or re-approve expired IDs
+    if (prevPaymentId && prevAgeMs < 5 * 60 * 1000) {
       fetch(`${API_BASE}/pi/cancel`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
@@ -618,11 +676,11 @@ export default function App() {
     }
 
     setIsSubmittingCheckout(true);
-    let friendlyNoticeSet = false;
 
     try {
       const piInitReady = await ensurePiInit(true);
       if (!piInitReady || !(window as any).Pi || !(window as any).Pi.createPayment) {
+        noticeShownRef.current = true;
         setPiNotice("Open this page inside Pi Browser to complete Pi payment.");
         return;
       }
@@ -632,6 +690,12 @@ export default function App() {
       if (!activeUser) {
         return;
       }
+
+      // Ensure zero stale localStorage payment state right before Pi.createPayment
+      localStorage.removeItem('pi_paymentId');
+      localStorage.removeItem('pi_payment');
+      setCurrentPaymentId(null);
+      setPaymentStatus(null);
 
       const Pi = (window as any).Pi;
       const testPiAmount = selectedProduct.pricePI || 1;
@@ -649,19 +713,44 @@ export default function App() {
         },
       }, {
         onReadyForServerApproval: async (paymentId: string) => {
+          if (!paymentId || triedPaymentIdsRef.current.has(paymentId)) {
+            return;
+          }
+          triedPaymentIdsRef.current.add(paymentId);
           activePaymentIdRef.current = paymentId;
+          activePaymentTsRef.current = Date.now();
           setCurrentPaymentId(paymentId);
+          setPaymentStatus('approving');
           console.log("Approve called", paymentId);
-          const res = await fetch(`${API_BASE}/pi/approve`, {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({
-              action: 'approve',
-              paymentId,
-              userUid: piUid,
-              productId: selectedProduct.id,
-            }),
-          });
+
+          const controller = new AbortController();
+          const approveTimer = setTimeout(() => controller.abort(), 4100);
+          let res: Response;
+          try {
+            res = await fetch(`${API_BASE}/pi/approve`, {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({
+                action: 'approve',
+                paymentId,
+                userUid: piUid,
+                productId: selectedProduct.id,
+              }),
+              signal: controller.signal,
+            });
+          } catch (err: any) {
+            clearTimeout(approveTimer);
+            console.error("Approve failed (timeout/network)", paymentId, err?.message || err);
+            clearAllPaymentState();
+            if (!noticeShownRef.current) {
+              noticeShownRef.current = true;
+              setPiNotice("Tap PAY NOW again for fresh payment");
+            }
+            throw err;
+          } finally {
+            clearTimeout(approveTimer);
+          }
+
           const data = await res.json().catch(() => ({}));
           if (!res.ok || !data?.success) {
             const rawMsg = data?.error || `HTTP ${res.status}`;
@@ -673,24 +762,20 @@ export default function App() {
               body: JSON.stringify({ action: 'cancel', paymentId }),
             }).catch(() => {});
 
-            const isNotFound =
-              res.status === 404 ||
-              data?.code === 'payment_not_found' ||
-              String(rawMsg).toLowerCase().includes('payment_not_found');
-
-            friendlyNoticeSet = true;
-            setPiNotice(
-              isNotFound
-                ? "Tap PAY NOW again for fresh payment"
-                : "Unable to approve payment right now — please tap PAY NOW again."
-            );
+            if (!noticeShownRef.current) {
+              noticeShownRef.current = true;
+              setPiNotice("Tap PAY NOW again for fresh payment");
+            }
             throw new Error(rawMsg);
           }
+          setPaymentStatus('approved');
           console.log("Approve success", paymentId);
         },
         onReadyForServerCompletion: async (paymentId: string, txid: string) => {
           activePaymentIdRef.current = null;
+          activePaymentTsRef.current = 0;
           setCurrentPaymentId(null);
+          setPaymentStatus('completing');
           try {
             const res = await fetch(`${API_BASE}/pi/complete`, {
               method: 'POST',
@@ -709,6 +794,7 @@ export default function App() {
             if (res.ok && data?.success && data?.verified === true) {
               const targetProductId = data.productId || selectedProduct.id;
               recordVerifiedUnlock(targetProductId, data.paymentId || paymentId, data.downloadToken);
+              setPaymentStatus('completed');
               setCheckoutStatus({ success: true, message: 'TRANSACTION VERIFIED ✅' });
               if (data.user) {
                 setCurrentUser({ ...data.user, isLoggedIn: true, role: 'buyer' });
@@ -716,18 +802,17 @@ export default function App() {
               }
             } else {
               console.error("Pi complete failed", paymentId, res.status, data?.error);
-              const isNotFound = res.status === 404 || String(data?.error || '').toLowerCase().includes('payment_not_found');
-              friendlyNoticeSet = true;
-              setPiNotice(
-                isNotFound
-                  ? "Tap PAY NOW again for fresh payment"
-                  : "Payment not verified yet"
-              );
+              if (!noticeShownRef.current) {
+                noticeShownRef.current = true;
+                setPiNotice("Tap PAY NOW again for fresh payment");
+              }
             }
           } catch (err) {
             console.error("Pi complete request error:", err);
-            friendlyNoticeSet = true;
-            setPiNotice('Network error while confirming completion. Reopen in Pi Browser to resume automatically.');
+            if (!noticeShownRef.current) {
+              noticeShownRef.current = true;
+              setPiNotice('Network error while confirming completion. Reopen in Pi Browser to resume automatically.');
+            }
           } finally {
             clearAllPaymentState();
           }
@@ -746,16 +831,18 @@ export default function App() {
         onError: (error: any) => {
           console.error("Pi payment error:", error);
           clearAllPaymentState();
-          if (!friendlyNoticeSet) {
-            setPiNotice("Please tap PAY NOW again");
+          if (!noticeShownRef.current) {
+            noticeShownRef.current = true;
+            setPiNotice("Tap PAY NOW again for fresh payment");
           }
         },
       });
     } catch (err: any) {
       console.error("Pi Payment error:", err);
       clearAllPaymentState();
-      if (!friendlyNoticeSet) {
-        setPiNotice("Please tap PAY NOW again");
+      if (!noticeShownRef.current) {
+        noticeShownRef.current = true;
+        setPiNotice("Tap PAY NOW again for fresh payment");
       }
     } finally {
       setIsSubmittingCheckout(false);
@@ -977,20 +1064,28 @@ export default function App() {
   // Launch Checkout Modal
   const handleBuyClick = (product: DigitalProduct) => {
     clearAllPaymentState();
+    noticeShownRef.current = false;
     setSelectedProduct(product);
     setCheckoutModalOpen(true);
     setCheckoutStatus(null);
     setDeveloperNotice('');
     setPiNotice('');
-    setBillingName(currentUser.name || '');
+    setBillingName(currentUser.name && !/\budo\b/i.test(currentUser.name) ? currentUser.name : '');
     setBillingEmail(currentUser.email || '');
-    setBillingPhone(currentUser.phone || '');
+    setBillingPhone(currentUser.phone && /^\+\d/.test(currentUser.phone) ? currentUser.phone : '');
     setBillingCountry(currentUser.country || 'Nigeria');
     setSelectedGateway('pi_testnet');
   };
 
   const handleDismissCheckoutError = () => {
     clearAllPaymentState();
+    noticeShownRef.current = false;
+    setPiNotice('');
+  };
+
+  const handleCloseCheckoutModal = () => {
+    clearAllPaymentState();
+    noticeShownRef.current = false;
     setPiNotice('');
     setCheckoutStatus(null);
     setCheckoutModalOpen(false);
@@ -1813,7 +1908,7 @@ export default function App() {
               </div>
               <button 
                 type="button"
-                onClick={handleDismissCheckoutError}
+                onClick={handleCloseCheckoutModal}
                 className="p-1.5 rounded-full hover:bg-zinc-900 border border-zinc-800 text-slate-400 hover:text-white transition"
               >
                 <X className="w-5 h-5" />
@@ -1980,13 +2075,14 @@ export default function App() {
                     <button
                       type="submit"
                       disabled={isSubmittingCheckout}
+                      data-payment-status={paymentStatus || 'idle'}
                       className="flex-1 py-3.5 bg-[#FFD700] hover:bg-yellow-400 disabled:opacity-60 disabled:cursor-not-allowed text-[#0B132B] font-black text-xs rounded-xl tracking-wider uppercase transition duration-200 shadow-lg shadow-yellow-500/20 hover:-translate-y-0.5 hover:shadow-yellow-500/40 font-montserrat"
                     >
                       {isSubmittingCheckout ? 'Verifying Transaction...' : 'Pay Now'}
                     </button>
                     <button
                       type="button"
-                      onClick={handleDismissCheckoutError}
+                      onClick={handleCloseCheckoutModal}
                       className="px-6 py-3.5 bg-transparent border border-zinc-700 hover:border-zinc-500 text-slate-300 font-bold text-xs rounded-xl uppercase transition font-montserrat"
                     >
                       Cancel
