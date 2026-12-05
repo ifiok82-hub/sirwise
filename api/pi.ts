@@ -1,5 +1,4 @@
 import crypto from 'crypto';
-import { GoogleGenAI } from '@google/genai';
 import {
   getDatabase,
   saveDatabase,
@@ -278,6 +277,7 @@ export default async function handler(req: ApiRequest, res: ApiResponse) {
           });
           return;
         }
+        const { GoogleGenAI } = await import('@google/genai');
         const ai = new GoogleGenAI({ apiKey: geminiApiKey });
         const systemInstruction =
           'You are the SIRWISE AI Professor, a personalized AI tutor with adaptive learning, instant Q&A, multilingual support, and certification guidance. ' +

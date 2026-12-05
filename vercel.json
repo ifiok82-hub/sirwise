@@ -4,7 +4,10 @@
   "outputDirectory": "dist",
   "installCommand": "npm install --legacy-peer-deps",
   "functions": {
-    "api/**/*.ts": {
+    "api/pi.ts": {
+      "includeFiles": "data/**"
+    },
+    "api/download.ts": {
       "includeFiles": "{data,public/downloads}/**"
     }
   },

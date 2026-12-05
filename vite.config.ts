@@ -38,15 +38,27 @@ export default defineConfig(() => {
           ],
         },
         workbox: {
-          globPatterns: ['**/*.{js,css,html,ico,png,svg,woff,woff2}'],
-          navigateFallbackDenylist: [
-            /^\/api\//,
-            /^\/downloads\//,
-            /^\/validation-key\.txt$/,
-            /^\/pi-app-validation\.txt$/,
-            /^\/sitemap\.xml$/,
-          ],
+          globPatterns: ['**/*.{js,css,ico,png,svg,woff,woff2}'],
+          navigateFallback: null,
+          cleanupOutdatedCaches: true,
           runtimeCaching: [
+            {
+              urlPattern: ({ url, request }) =>
+                request.mode === 'navigate' &&
+                !url.pathname.startsWith('/api/') &&
+                !url.pathname.startsWith('/downloads/') &&
+                !url.pathname.endsWith('.txt') &&
+                !url.pathname.endsWith('.xml'),
+              handler: 'NetworkFirst',
+              options: {
+                cacheName: 'html-navigation-cache',
+                networkTimeoutSeconds: 3,
+                expiration: {
+                  maxEntries: 10,
+                  maxAgeSeconds: 60 * 60,
+                },
+              },
+            },
             {
               urlPattern: /^https:\/\/api\.js\/?.*/i,
               handler: 'NetworkFirst',

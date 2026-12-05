@@ -206,7 +206,8 @@ export default function App() {
   const piAuthPromiseRef = useRef<Promise<{ uid: string; username: string } | null> | null>(null);
   const activePaymentIdRef = useRef<string | null>(null);
   const activePaymentTsRef = useRef<number>(0);
-  const triedPaymentIdsRef = useRef<Set<string>>(new Set());
+  const approvedPaymentIdsRef = useRef<Set<string>>(new Set());
+  const approveInFlightRef = useRef<Map<string, Promise<void>>>(new Map());
   const noticeShownRef = useRef<boolean>(false);
 
   // True only after Pi.init() receives a Pi Browser / App Studio host bridge response (never user-agent)
@@ -583,7 +584,7 @@ export default function App() {
 
         // Start from Pi.authenticate identity (always works in Pi Browser even if App Studio backend fails)
         let resolvedUser = {
-          uid: auth?.user?.uid ? String(auth.user.uid) : (piAuthUser?.uid || ''),
+          uid: auth?.user?.uid ? String(auth.user.uid) : (scopes.includes('payments') ? '' : (piAuthUser?.uid || '')),
           username: auth?.user?.username ? String(auth.user.username) : (piAuthUser?.username || 'Pioneer'),
         };
 
@@ -713,63 +714,75 @@ export default function App() {
         },
       }, {
         onReadyForServerApproval: async (paymentId: string) => {
-          if (!paymentId || triedPaymentIdsRef.current.has(paymentId)) {
+          if (!paymentId) return;
+          if (approvedPaymentIdsRef.current.has(paymentId)) {
             return;
           }
-          triedPaymentIdsRef.current.add(paymentId);
-          activePaymentIdRef.current = paymentId;
-          activePaymentTsRef.current = Date.now();
-          setCurrentPaymentId(paymentId);
-          setPaymentStatus('approving');
-          console.log("Approve called", paymentId);
+          const existingInFlight = approveInFlightRef.current.get(paymentId);
+          if (existingInFlight) {
+            return existingInFlight;
+          }
 
-          const controller = new AbortController();
-          const approveTimer = setTimeout(() => controller.abort(), 4100);
-          let res: Response;
+          const runApprove = (async () => {
+            activePaymentIdRef.current = paymentId;
+            activePaymentTsRef.current = Date.now();
+            setCurrentPaymentId(paymentId);
+            setPaymentStatus('approving');
+            console.log("Approve called", paymentId);
+
+            const controller = new AbortController();
+            const approveTimer = setTimeout(() => controller.abort(), 12000);
+            let res: Response;
+            try {
+              res = await fetch(`${API_BASE}/pi/approve`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                  action: 'approve',
+                  paymentId,
+                  userUid: piUid,
+                  productId: selectedProduct.id,
+                }),
+                signal: controller.signal,
+              });
+            } catch (err: any) {
+              clearTimeout(approveTimer);
+              console.error("Approve failed (timeout/network)", paymentId, err?.message || err);
+              if (!noticeShownRef.current) {
+                noticeShownRef.current = true;
+                setPiNotice("Tap PAY NOW again for fresh payment");
+              }
+              throw err;
+            } finally {
+              clearTimeout(approveTimer);
+            }
+
+            const data = await res.json().catch(() => ({}));
+            if (!res.ok || !data?.success) {
+              const rawMsg = data?.error || `HTTP ${res.status}`;
+              console.error("Approve failed", paymentId, res.status, rawMsg);
+              if (res.status === 404 || res.status === 400 || res.status === 403) {
+                clearAllPaymentState();
+              }
+              if (!noticeShownRef.current) {
+                noticeShownRef.current = true;
+                setPiNotice("Tap PAY NOW again for fresh payment");
+              }
+              throw new Error(rawMsg);
+            }
+            approvedPaymentIdsRef.current.add(paymentId);
+            setPiNotice('');
+            noticeShownRef.current = false;
+            setPaymentStatus('approved');
+            console.log("Approve success", paymentId);
+          })();
+
+          approveInFlightRef.current.set(paymentId, runApprove);
           try {
-            res = await fetch(`${API_BASE}/pi/approve`, {
-              method: 'POST',
-              headers: { 'Content-Type': 'application/json' },
-              body: JSON.stringify({
-                action: 'approve',
-                paymentId,
-                userUid: piUid,
-                productId: selectedProduct.id,
-              }),
-              signal: controller.signal,
-            });
-          } catch (err: any) {
-            clearTimeout(approveTimer);
-            console.error("Approve failed (timeout/network)", paymentId, err?.message || err);
-            clearAllPaymentState();
-            if (!noticeShownRef.current) {
-              noticeShownRef.current = true;
-              setPiNotice("Tap PAY NOW again for fresh payment");
-            }
-            throw err;
+            await runApprove;
           } finally {
-            clearTimeout(approveTimer);
+            approveInFlightRef.current.delete(paymentId);
           }
-
-          const data = await res.json().catch(() => ({}));
-          if (!res.ok || !data?.success) {
-            const rawMsg = data?.error || `HTTP ${res.status}`;
-            console.error("Approve failed", paymentId, res.status, rawMsg);
-            clearAllPaymentState();
-            fetch(`${API_BASE}/pi/cancel`, {
-              method: 'POST',
-              headers: { 'Content-Type': 'application/json' },
-              body: JSON.stringify({ action: 'cancel', paymentId }),
-            }).catch(() => {});
-
-            if (!noticeShownRef.current) {
-              noticeShownRef.current = true;
-              setPiNotice("Tap PAY NOW again for fresh payment");
-            }
-            throw new Error(rawMsg);
-          }
-          setPaymentStatus('approved');
-          console.log("Approve success", paymentId);
         },
         onReadyForServerCompletion: async (paymentId: string, txid: string) => {
           activePaymentIdRef.current = null;
