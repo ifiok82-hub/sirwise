@@ -29,6 +29,8 @@ export default async function handler(req: ApiRequest, res: ApiResponse) {
     const rawProductId = Array.isArray(query.productId) ? query.productId[0] : query.productId;
     const rawPaymentId = Array.isArray(query.paymentId) ? query.paymentId[0] : query.paymentId;
     const rawToken = Array.isArray(query.token) ? query.token[0] : query.token;
+    const rawInline = Array.isArray(query.inline) ? query.inline[0] : query.inline;
+    const isInline = String(rawInline || '').trim() === '1';
     const cookieHeader = typeof req.headers?.cookie === 'string' ? req.headers.cookie : '';
 
     const auth = await authorizeProductDownload({
@@ -56,8 +58,9 @@ export default async function handler(req: ApiRequest, res: ApiResponse) {
     const pdfBuffer = fs.readFileSync(auth.filePath);
     res.status(200);
     res.setHeader('Content-Type', 'application/pdf');
-    res.setHeader('Content-Disposition', `attachment; filename="${auth.filename}"`);
+    res.setHeader('Content-Disposition', `${isInline ? 'inline' : 'attachment'}; filename="${auth.filename}"`);
     res.setHeader('Content-Length', String(pdfBuffer.length));
+    res.setHeader('Access-Control-Expose-Headers', 'Content-Disposition, Content-Length');
     res.send(pdfBuffer);
   } catch (err: any) {
     console.error('Protected download error:', err?.message || 'Unknown error');

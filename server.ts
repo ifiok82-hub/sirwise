@@ -17,6 +17,7 @@ import {
   applyPiCors,
 } from './api/_pi.js';
 import piHandler from './api/pi.js';
+import downloadHandler from './api/download.js';
 
 dotenv.config();
 
@@ -148,6 +149,9 @@ app.all('/api/pi/:action', async (req: Request, res: Response) => {
 });
 app.all('/api/pi', async (req: Request, res: Response) => {
   await piHandler(req as any, res as any);
+});
+app.all('/api/download', async (req: Request, res: Response) => {
+  await downloadHandler(req as any, res as any);
 });
 
 // AI Professor chat proxy endpoint
@@ -466,8 +470,10 @@ app.get('/downloads/:filename', async (req: Request, res: Response) => {
       return res.status(auth.httpStatus).json({ success: false, verified: false, error: auth.error });
     }
 
+    const isInline = String(req.query.inline || '').trim() === '1';
     res.setHeader('Content-Type', 'application/pdf');
-    res.setHeader('Content-Disposition', `attachment; filename="${auth.filename}"`);
+    res.setHeader('Content-Disposition', `${isInline ? 'inline' : 'attachment'}; filename="${auth.filename}"`);
+    res.setHeader('Access-Control-Expose-Headers', 'Content-Disposition, Content-Length');
     return res.sendFile(auth.filePath);
   } catch (err) {
     console.error('Download route failure:', err);

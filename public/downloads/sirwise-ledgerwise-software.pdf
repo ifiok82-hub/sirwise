@@ -1,544 +1,446 @@
 %PDF-1.4
 %‚„œ”
 1 0 obj
-<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>
+<< /Type /Catalog /Pages 2 0 R >>
 endobj
 2 0 obj
-<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold >>
+<< /Type /Pages /Kids [ 5 0 R 7 0 R 9 0 R 11 0 R 13 0 R 15 0 R 17 0 R ] /Count 7 >>
 endobj
 3 0 obj
-<< /Length 2557 >>
-stream
-0.043 0.075 0.169 rg
-0 712 612 80 re f
-1.0 0.843 0.0 rg
-0 708 612 4 re f
-BT
-/F2 13 Tf
-1.0 0.843 0.0 rg
-42 758 Td
-(SIRWISE GLOBAL DIGITAL KNOWLEDGE HUB) Tj
-ET
-BT
-/F1 10 Tf
-0.92 0.94 0.98 rg
-42 738 Td
-(LedgerWise Cloud Accounting Software  |  SKU-SIR-LEDGER-ACC) Tj
-ET
-BT
-/F1 8.5 Tf
-0.75 0.80 0.88 rg
-42 722 Td
-(Licensed Digital Edition  |  Charter RC BN3583778  |  Page 1 of 4) Tj
-ET
-BT
-/F2 11.5 Tf
-0.043 0.075 0.169 rg
-42 678 Td
-(1. LedgerWise System Architecture & Chart of Accounts) Tj
-ET
-0.85 0.68 0.0 rg
-42 672 528 1 re f
-BT
-/F1 9.8 Tf
-0.14 0.16 0.22 rg
-42 657 Td
-(LedgerWise Cloud Accounting Software delivers double-entry bookkeeping, automated) Tj
-ET
-BT
-/F1 9.8 Tf
-0.14 0.16 0.22 rg
-42 643.5 Td
-(invoicing, balance sheet reconciliation, and localized tax matrices for agencies,) Tj
-ET
-BT
-/F1 9.8 Tf
-0.14 0.16 0.22 rg
-42 630 Td
-(SMBs, and digital merchants.) Tj
-ET
-BT
-/F1 9.8 Tf
-0.14 0.16 0.22 rg
-42 612.5 Td
-(- Core Double-Entry Principle: Every transaction posts balanced Debits and Credits) Tj
-ET
-BT
-/F1 9.8 Tf
-0.14 0.16 0.22 rg
-52 599 Td
-(across numbered Chart of Accounts codes \(1000 Assets, 2000 Liabilities, 3000) Tj
-ET
-BT
-/F1 9.8 Tf
-0.14 0.16 0.22 rg
-52 585.5 Td
-(Equity, 4000 Revenue, 5000 COGS, 6000 OpEx\).) Tj
-ET
-BT
-/F1 9.8 Tf
-0.14 0.16 0.22 rg
-42 568 Td
-(- Offline-First Resilience: Queue journal entries locally when connectivity drops) Tj
-ET
-BT
-/F1 9.8 Tf
-0.14 0.16 0.22 rg
-52 554.5 Td
-(and reconcile deterministically upon sync.) Tj
-ET
-BT
-/F2 11.5 Tf
-0.043 0.075 0.169 rg
-42 529 Td
-(2. Automated Billing & Client Invoicing Workflow) Tj
-ET
-0.85 0.68 0.0 rg
-42 523 528 1 re f
-BT
-/F1 9.8 Tf
-0.14 0.16 0.22 rg
-42 508 Td
-(- Sequential Invoice Numbering: Enforce immutable INV-YYYY-NNNN identifiers with) Tj
-ET
-BT
-/F1 9.8 Tf
-0.14 0.16 0.22 rg
-52 494.5 Td
-(due dates, currency codes, and itemized tax breakdowns.) Tj
-ET
-BT
-/F1 9.8 Tf
-0.14 0.16 0.22 rg
-42 477 Td
-(- Aging Receivables Tracker: Automatically flag invoices at 15, 30, 60, and 90+) Tj
-ET
-BT
-/F1 9.8 Tf
-0.14 0.16 0.22 rg
-52 463.5 Td
-(days overdue for collections follow-up.) Tj
-ET
-BT
-/F1 9.8 Tf
-0.14 0.16 0.22 rg
-42 446 Td
-(- Payment Matching: Reconcile settlement references directly against Accounts) Tj
-ET
-BT
-/F1 9.8 Tf
-0.14 0.16 0.22 rg
-52 432.5 Td
-(Receivable \(Code 1200\) and Payment Processing Fees \(Code 6350\).) Tj
-ET
-0.82 0.85 0.90 rg
-42 52 528 0.75 re f
-BT
-/F1 8 Tf
-0.38 0.42 0.50 rg
-42 36 Td
-(SIRWISE Hub \(https://sirwise.vercel.app\)  |  Charter RC BN3583778  |  Support WhatsApp: +2348033584736) Tj
-ET
-BT
-/F2 8 Tf
-0.043 0.075 0.169 rg
-512 36 Td
-(Page 1 / 4) Tj
-ET
-endstream
+<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>
 endobj
 4 0 obj
-<< /Type /Page /Parent 11 0 R /MediaBox [0 0 612 792] /Resources << /Font << /F1 1 0 R /F2 2 0 R >> >> /Contents 3 0 R >>
+<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold >>
 endobj
 5 0 obj
-<< /Length 2245 >>
-stream
-0.043 0.075 0.169 rg
-0 712 612 80 re f
-1.0 0.843 0.0 rg
-0 708 612 4 re f
-BT
-/F2 13 Tf
-1.0 0.843 0.0 rg
-42 758 Td
-(SIRWISE GLOBAL DIGITAL KNOWLEDGE HUB) Tj
-ET
-BT
-/F1 10 Tf
-0.92 0.94 0.98 rg
-42 738 Td
-(LedgerWise Cloud Accounting Software  |  SKU-SIR-LEDGER-ACC) Tj
-ET
-BT
-/F1 8.5 Tf
-0.75 0.80 0.88 rg
-42 722 Td
-(Licensed Digital Edition  |  Charter RC BN3583778  |  Page 2 of 4) Tj
-ET
-BT
-/F2 11.5 Tf
-0.043 0.075 0.169 rg
-42 678 Td
-(3. Dynamic Balance Sheet & Trial Balance Automation) Tj
-ET
-0.85 0.68 0.0 rg
-42 672 528 1 re f
-BT
-/F1 9.8 Tf
-0.14 0.16 0.22 rg
-42 657 Td
-(LedgerWise compiles real-time Trial Balances verifying Total Debits = Total Credits at) Tj
-ET
-BT
-/F1 9.8 Tf
-0.14 0.16 0.22 rg
-42 643.5 Td
-(every timestamp before generating IFRS/GAAP-aligned financial statements.) Tj
-ET
-BT
-/F1 9.8 Tf
-0.14 0.16 0.22 rg
-42 626 Td
-(- Income Statement Rollup: Revenue minus Cost of Goods Sold = Gross Profit; Gross) Tj
-ET
-BT
-/F1 9.8 Tf
-0.14 0.16 0.22 rg
-52 612.5 Td
-(Profit minus Operating Expenses = EBITDA and Net Income.) Tj
-ET
-BT
-/F1 9.8 Tf
-0.14 0.16 0.22 rg
-42 595 Td
-(- Balance Sheet Equation: Total Assets = Total Liabilities + Shareholders Equity) Tj
-ET
-BT
-/F1 9.8 Tf
-0.14 0.16 0.22 rg
-52 581.5 Td
-(\(including Retained Earnings auto-closed from Net Income\).) Tj
-ET
-BT
-/F1 9.8 Tf
-0.14 0.16 0.22 rg
-42 564 Td
-(- Bank Reconciliation Checklist: Match statement ending balances line-by-line) Tj
-ET
-BT
-/F1 9.8 Tf
-0.14 0.16 0.22 rg
-52 550.5 Td
-(against Cash at Bank \(Code 1010\) weekly.) Tj
-ET
-BT
-/F2 11.5 Tf
-0.043 0.075 0.169 rg
-42 525 Td
-(4. Localized Tax Matrix & VAT/Withholding Setup) Tj
-ET
-0.85 0.68 0.0 rg
-42 519 528 1 re f
-BT
-/F1 9.8 Tf
-0.14 0.16 0.22 rg
-42 504 Td
-(Configure jurisdictional VAT, Sales Tax, and Withholding Tax rates per product SKU and) Tj
-ET
-BT
-/F1 9.8 Tf
-0.14 0.16 0.22 rg
-42 490.5 Td
-(customer region so tax liabilities accrue into dedicated payable ledgers \(Code 2200\)) Tj
-ET
-BT
-/F1 9.8 Tf
-0.14 0.16 0.22 rg
-42 477 Td
-(rather than distorting net revenue.) Tj
-ET
-0.82 0.85 0.90 rg
-42 52 528 0.75 re f
-BT
-/F1 8 Tf
-0.38 0.42 0.50 rg
-42 36 Td
-(SIRWISE Hub \(https://sirwise.vercel.app\)  |  Charter RC BN3583778  |  Support WhatsApp: +2348033584736) Tj
-ET
-BT
-/F2 8 Tf
-0.043 0.075 0.169 rg
-512 36 Td
-(Page 2 / 4) Tj
-ET
-endstream
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Resources << /Font << /F1 3 0 R /F2 4 0 R >> >> /Contents 6 0 R >>
 endobj
 6 0 obj
-<< /Type /Page /Parent 11 0 R /MediaBox [0 0 612 792] /Resources << /Font << /F1 1 0 R /F2 2 0 R >> >> /Contents 5 0 R >>
+<< /Length 4366 >>
+stream
+q
+0.043 0.075 0.169 rg
+36 732 540 44 re f
+1.0 0.843 0.0 rg
+36 729 540 3 re f
+Q
+BT
+1.0 0.843 0.0 rg
+/F2 11 Tf 48 758 Td (SIRWISE GLOBAL DIGITAL KNOWLEDGE HUB  |  SKU-SIR-LEDGER-ACC) Tj
+1 1 1 rg
+/F1 9 Tf 0 -14 Td (LedgerWise Cloud Accounting Software  -  Section 1: LedgerWise Double-Entry Architecture & Operations Guide) Tj
+ET
+q 0.82 0.85 0.90 RG 0.7 w 36 62 540 658 re S Q
+BT 0.043 0.075 0.169 rg /F2 14.2 Tf 48 696 Td (LedgerWise Double-Entry Architecture & Operations Guide) Tj ET
+BT 0.35 0.40 0.48 rg /F1 9.5 Tf 48 678 Td (Offline-First Cloud Bookkeeping, Invoicing, and Automated Financial Statements) Tj ET
+q 0.85 0.68 0.0 RG 1.2 w 48 669 m 564 669 l S Q
+BT 0.07 0.15 0.32 rg /F2 11 Tf 48 651 Td (1. Immutable Double-Entry Engineering) Tj ET
+BT 0.14 0.16 0.20 rg /F1 9.3 Tf 52 637 Td (LedgerWise enforces institutional double-entry accounting where every commercial) Tj ET
+BT 0.14 0.16 0.20 rg /F1 9.3 Tf 52 624.5 Td (event creates balanced debit and credit journal lines \(Sum Debits == Sum Credits\).) Tj ET
+BT 0.14 0.16 0.20 rg /F1 9.3 Tf 52 612 Td (Posted entries are immutable; corrections occur strictly through timestamped) Tj ET
+BT 0.14 0.16 0.20 rg /F1 9.3 Tf 52 599.5 Td (reversal entries preserving complete auditability.) Tj ET
+BT 0.14 0.16 0.20 rg /F1 9.3 Tf 52 583 Td (This implementation manual documents the standardized Chart of Accounts, automated) Tj ET
+BT 0.14 0.16 0.20 rg /F1 9.3 Tf 52 570.5 Td (receivables workflows, real-time Balance Sheet compilation, and multi-user RBAC) Tj ET
+BT 0.14 0.16 0.20 rg /F1 9.3 Tf 52 558 Td (controls.) Tj ET
+BT 0.12 0.18 0.25 rg /F1 9.0 Tf 60 541.5 Td (- Module 1: Standardized Chart of Accounts \(1000 Assets to 6000 OpEx\)) Tj ET
+BT 0.12 0.18 0.25 rg /F1 9.0 Tf 60 529.5 Td (- Module 2: Sequential Client Invoicing, Tax Rules & AR Aging Automation) Tj ET
+BT 0.12 0.18 0.25 rg /F1 9.0 Tf 60 517.5 Td (- Module 3: Automated Trial Balance, P&L, Balance Sheet & Cash Flow Bridge) Tj ET
+BT 0.12 0.18 0.25 rg /F1 9.0 Tf 60 505.5 Td (- Module 4: Multi-User RBAC Permissions, Period Locking & 5-Day Month-End Close) Tj ET
+BT 0.12 0.18 0.25 rg /F1 9.0 Tf 60 493.5 Td (SOP) Tj ET
+BT 0.07 0.15 0.32 rg /F2 11 Tf 48 470.5 Td (2. Operational Control Points & Practical Application \(SKU-SIR-LEDGER-ACC\)) Tj ET
+BT 0.14 0.16 0.20 rg /F1 9.3 Tf 52 456.5 Td (To translate LedgerWise Double-Entry Architecture & Operations Guide into measurable) Tj ET
+BT 0.14 0.16 0.20 rg /F1 9.3 Tf 52 444 Td (commercial performance inside your organization, establish weekly accountability) Tj ET
+BT 0.14 0.16 0.20 rg /F1 9.3 Tf 52 431.5 Td (reviews pairing quantitative metrics with documented owner sign-offs. Never leave) Tj ET
+BT 0.14 0.16 0.20 rg /F1 9.3 Tf 52 419 Td (strategic assumptions unmeasured across fiscal quarters.) Tj ET
+BT 0.14 0.16 0.20 rg /F1 9.3 Tf 52 402.5 Td (Cross-reference every update against SIRWISE executive governance standards under) Tj ET
+BT 0.14 0.16 0.20 rg /F1 9.3 Tf 52 390 Td (charter RC BN3583778 so financial ledgers, team responsibilities, and compliance) Tj ET
+BT 0.14 0.16 0.20 rg /F1 9.3 Tf 52 377.5 Td (evidence stay aligned as transaction volume grows.) Tj ET
+BT 0.12 0.18 0.25 rg /F1 9.0 Tf 60 361 Td (- Control A: Document baseline measurement prior to rolling out Section 1) Tj ET
+BT 0.12 0.18 0.25 rg /F1 9.0 Tf 60 349 Td (changes) Tj ET
+BT 0.12 0.18 0.25 rg /F1 9.0 Tf 60 337 Td (- Control B: Assign a single named operator with clear weekly variance) Tj ET
+BT 0.12 0.18 0.25 rg /F1 9.0 Tf 60 325 Td (thresholds) Tj ET
+BT 0.12 0.18 0.25 rg /F1 9.0 Tf 60 313 Td (- Control C: Archive verified outcomes and supporting calculations in your) Tj ET
+BT 0.12 0.18 0.25 rg /F1 9.0 Tf 60 301 Td (executive repository) Tj ET
+q 0.96 0.97 0.99 rg 48 74 516 42 re f Q
+q 0.043 0.075 0.169 RG 0.6 w 48 74 516 42 re S Q
+BT 0.043 0.075 0.169 rg /F2 8.5 Tf 56 102 Td (EXECUTIVE VERIFICATION & IMPLEMENTATION NOTE) Tj ET
+BT 0.20 0.24 0.30 rg /F1 8.2 Tf 56 90 Td (Verify that every invoice and expense posting balances Debits and Credits before) Tj ET
+BT 0.20 0.24 0.30 rg /F1 8.2 Tf 56 80 Td (closing weekly books.) Tj ET
+q 0.80 0.82 0.86 RG 0.6 w 36 52 m 576 52 l S Q
+BT 0.32 0.36 0.42 rg /F1 7.8 Tf 40 38 Td (SIRWISE Charter RC BN3583778 | Proprietor: Ifiok Enyiema | WhatsApp: +2348033584736 | goyedagosmessenterprise@gmail.com) Tj ET
+BT 0.043 0.075 0.169 rg /F2 8 Tf 500 38 Td (Page 1 of 7) Tj ET
+endstream
 endobj
 7 0 obj
-<< /Length 2393 >>
-stream
-0.043 0.075 0.169 rg
-0 712 612 80 re f
-1.0 0.843 0.0 rg
-0 708 612 4 re f
-BT
-/F2 13 Tf
-1.0 0.843 0.0 rg
-42 758 Td
-(SIRWISE GLOBAL DIGITAL KNOWLEDGE HUB) Tj
-ET
-BT
-/F1 10 Tf
-0.92 0.94 0.98 rg
-42 738 Td
-(LedgerWise Cloud Accounting Software  |  SKU-SIR-LEDGER-ACC) Tj
-ET
-BT
-/F1 8.5 Tf
-0.75 0.80 0.88 rg
-42 722 Td
-(Licensed Digital Edition  |  Charter RC BN3583778  |  Page 3 of 4) Tj
-ET
-BT
-/F2 11.5 Tf
-0.043 0.075 0.169 rg
-42 678 Td
-(5. Multi-User Role Permissions & Audit Controls) Tj
-ET
-0.85 0.68 0.0 rg
-42 672 528 1 re f
-BT
-/F1 9.8 Tf
-0.14 0.16 0.22 rg
-42 657 Td
-(Prevent internal treasury leakage by enforcing strict separation of duties across team) Tj
-ET
-BT
-/F1 9.8 Tf
-0.14 0.16 0.22 rg
-42 643.5 Td
-(members:) Tj
-ET
-BT
-/F1 9.8 Tf
-0.14 0.16 0.22 rg
-42 626 Td
-(- Bookkeeper Role: Create draft bills, categorize expenses, and upload receipts;) Tj
-ET
-BT
-/F1 9.8 Tf
-0.14 0.16 0.22 rg
-52 612.5 Td
-(cannot finalize bank disbursements or delete posted journals.) Tj
-ET
-BT
-/F1 9.8 Tf
-0.14 0.16 0.22 rg
-42 595 Td
-(- Controller Role: Review trial balance variances, post month-end) Tj
-ET
-BT
-/F1 9.8 Tf
-0.14 0.16 0.22 rg
-52 581.5 Td
-(accruals/depreciation, and lock closed accounting periods.) Tj
-ET
-BT
-/F1 9.8 Tf
-0.14 0.16 0.22 rg
-42 564 Td
-(- Executive/Auditor Role: Read-only access to complete timestamped audit logs, tax) Tj
-ET
-BT
-/F1 9.8 Tf
-0.14 0.16 0.22 rg
-52 550.5 Td
-(filings, and cash-flow dashboards.) Tj
-ET
-BT
-/F2 11.5 Tf
-0.043 0.075 0.169 rg
-42 525 Td
-(6. Month-End Close Standard Operating Procedure \(5-Day Close\)) Tj
-ET
-0.85 0.68 0.0 rg
-42 519 528 1 re f
-BT
-/F1 9.8 Tf
-0.14 0.16 0.22 rg
-42 504 Td
-(- Day 1: Import bank feeds and reconcile petty cash.) Tj
-ET
-BT
-/F1 9.8 Tf
-0.14 0.16 0.22 rg
-42 486.5 Td
-(- Day 2: Verify all customer invoices and vendor bills are accrued.) Tj
-ET
-BT
-/F1 9.8 Tf
-0.14 0.16 0.22 rg
-42 469 Td
-(- Day 3: Post payroll, depreciation, and prepaid expense amortizations.) Tj
-ET
-BT
-/F1 9.8 Tf
-0.14 0.16 0.22 rg
-42 451.5 Td
-(- Day 4: Review P&L variance against budget \(>10% swings explained\).) Tj
-ET
-BT
-/F1 9.8 Tf
-0.14 0.16 0.22 rg
-42 434 Td
-(- Day 5: Lock period and export executive management packet.) Tj
-ET
-0.82 0.85 0.90 rg
-42 52 528 0.75 re f
-BT
-/F1 8 Tf
-0.38 0.42 0.50 rg
-42 36 Td
-(SIRWISE Hub \(https://sirwise.vercel.app\)  |  Charter RC BN3583778  |  Support WhatsApp: +2348033584736) Tj
-ET
-BT
-/F2 8 Tf
-0.043 0.075 0.169 rg
-512 36 Td
-(Page 3 / 4) Tj
-ET
-endstream
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Resources << /Font << /F1 3 0 R /F2 4 0 R >> >> /Contents 8 0 R >>
 endobj
 8 0 obj
-<< /Type /Page /Parent 11 0 R /MediaBox [0 0 612 792] /Resources << /Font << /F1 1 0 R /F2 2 0 R >> >> /Contents 7 0 R >>
-endobj
-9 0 obj
-<< /Length 1726 >>
+<< /Length 4232 >>
 stream
+q
 0.043 0.075 0.169 rg
-0 712 612 80 re f
+36 732 540 44 re f
 1.0 0.843 0.0 rg
-0 708 612 4 re f
+36 729 540 3 re f
+Q
 BT
-/F2 13 Tf
 1.0 0.843 0.0 rg
-42 758 Td
-(SIRWISE GLOBAL DIGITAL KNOWLEDGE HUB) Tj
+/F2 11 Tf 48 758 Td (SIRWISE GLOBAL DIGITAL KNOWLEDGE HUB  |  SKU-SIR-LEDGER-ACC) Tj
+1 1 1 rg
+/F1 9 Tf 0 -14 Td (LedgerWise Cloud Accounting Software  -  Section 2: Module 1: Standardized Chart of Accounts & Journals) Tj
 ET
-BT
-/F1 10 Tf
-0.92 0.94 0.98 rg
-42 738 Td
-(LedgerWise Cloud Accounting Software  |  SKU-SIR-LEDGER-ACC) Tj
-ET
-BT
-/F1 8.5 Tf
-0.75 0.80 0.88 rg
-42 722 Td
-(Licensed Digital Edition  |  Charter RC BN3583778  |  Page 4 of 4) Tj
-ET
-BT
-/F2 11.5 Tf
-0.043 0.075 0.169 rg
-42 678 Td
-(7. Data Backup, Export & Compliance Standards) Tj
-ET
-0.85 0.68 0.0 rg
-42 672 528 1 re f
-BT
-/F1 9.8 Tf
-0.14 0.16 0.22 rg
-42 657 Td
-(Export full general ledger CSV/JSON archives and PDF financial packets monthly for) Tj
-ET
-BT
-/F1 9.8 Tf
-0.14 0.16 0.22 rg
-42 643.5 Td
-(statutory external audit readiness and tax inspection compliance.) Tj
-ET
-BT
-/F1 9.8 Tf
-0.14 0.16 0.22 rg
-42 626 Td
-(- Period Locking: Never overwrite historical posted journals; use reversing) Tj
-ET
-BT
-/F1 9.8 Tf
-0.14 0.16 0.22 rg
-52 612.5 Td
-(adjustment entries to preserve transparent audit history.) Tj
-ET
-BT
-/F2 11.5 Tf
-0.043 0.075 0.169 rg
-42 587 Td
-(8. Licensed Software Documentation & Support) Tj
-ET
-0.85 0.68 0.0 rg
-42 581 528 1 re f
-BT
-/F1 9.8 Tf
-0.14 0.16 0.22 rg
-42 566 Td
-(Licensed under SIRWISE Global Digital Hub Charter RC BN3583778.) Tj
-ET
-BT
-/F1 9.8 Tf
-0.14 0.16 0.22 rg
-42 548.5 Td
-(- Official Portal: https://sirwise.vercel.app) Tj
-ET
-BT
-/F1 9.8 Tf
-0.14 0.16 0.22 rg
-42 531 Td
-(- Direct WhatsApp Support: +2348033584736 \(https://wa.me/2348033584736\)) Tj
-ET
-0.82 0.85 0.90 rg
-42 52 528 0.75 re f
-BT
-/F1 8 Tf
-0.38 0.42 0.50 rg
-42 36 Td
-(SIRWISE Hub \(https://sirwise.vercel.app\)  |  Charter RC BN3583778  |  Support WhatsApp: +2348033584736) Tj
-ET
-BT
-/F2 8 Tf
-0.043 0.075 0.169 rg
-512 36 Td
-(Page 4 / 4) Tj
-ET
+q 0.82 0.85 0.90 RG 0.7 w 36 62 540 658 re S Q
+BT 0.043 0.075 0.169 rg /F2 14.2 Tf 48 696 Td (Module 1: Standardized Chart of Accounts & Journals) Tj ET
+BT 0.35 0.40 0.48 rg /F1 9.5 Tf 48 678 Td (Unified Account Numbering and Automated Transaction Posting Rules) Tj ET
+q 0.85 0.68 0.0 RG 1.2 w 48 669 m 564 669 l S Q
+BT 0.07 0.15 0.32 rg /F2 11 Tf 48 651 Td (1. Institutional Account Hierarchy) Tj ET
+BT 0.14 0.16 0.20 rg /F1 9.3 Tf 52 637 Td (Standardized numbering prevents misclassified expenses and broken year-over-year) Tj ET
+BT 0.14 0.16 0.20 rg /F1 9.3 Tf 52 624.5 Td (comparisons. Assets \(1000-1999\) and Expenses \(5000-6999\) carry normal debit) Tj ET
+BT 0.14 0.16 0.20 rg /F1 9.3 Tf 52 612 Td (balances. Liabilities \(2000-2999\), Equity \(3000-3999\), and Revenue \(4000-4999\) carry) Tj ET
+BT 0.14 0.16 0.20 rg /F1 9.3 Tf 52 599.5 Td (normal credit balances.) Tj ET
+BT 0.14 0.16 0.20 rg /F1 9.3 Tf 52 583 Td (Sub-ledgers reconcile automatically into control accounts so auditors trace every) Tj ET
+BT 0.14 0.16 0.20 rg /F1 9.3 Tf 52 570.5 Td (summary figure back to underlying receipts.) Tj ET
+BT 0.12 0.18 0.25 rg /F1 9.0 Tf 60 554 Td (- 1010 Operating Cash | 1100 Accounts Receivable | 1500 Property & Equipment) Tj ET
+BT 0.12 0.18 0.25 rg /F1 9.0 Tf 60 542 Td (- 2010 Accounts Payable | 2200 Sales/VAT Tax Payable | 2400 Deferred Revenue) Tj ET
+BT 0.12 0.18 0.25 rg /F1 9.0 Tf 60 530 Td (- 3000 Share Capital | 3200 Retained Earnings | 4000 Product Sales | 5000 Cost) Tj ET
+BT 0.12 0.18 0.25 rg /F1 9.0 Tf 60 518 Td (of Goods Sold) Tj ET
+BT 0.12 0.18 0.25 rg /F1 9.0 Tf 60 506 Td (- Invoice Issued: DR 1100 AR / CR 4000 Revenue + CR 2200 Tax Payable) Tj ET
+BT 0.07 0.15 0.32 rg /F2 11 Tf 48 483 Td (2. Operational Control Points & Practical Application \(SKU-SIR-LEDGER-ACC\)) Tj ET
+BT 0.14 0.16 0.20 rg /F1 9.3 Tf 52 469 Td (To translate Module 1: Standardized Chart of Accounts & Journals into measurable) Tj ET
+BT 0.14 0.16 0.20 rg /F1 9.3 Tf 52 456.5 Td (commercial performance inside your organization, establish weekly accountability) Tj ET
+BT 0.14 0.16 0.20 rg /F1 9.3 Tf 52 444 Td (reviews pairing quantitative metrics with documented owner sign-offs. Never leave) Tj ET
+BT 0.14 0.16 0.20 rg /F1 9.3 Tf 52 431.5 Td (strategic assumptions unmeasured across fiscal quarters.) Tj ET
+BT 0.14 0.16 0.20 rg /F1 9.3 Tf 52 415 Td (Cross-reference every update against SIRWISE executive governance standards under) Tj ET
+BT 0.14 0.16 0.20 rg /F1 9.3 Tf 52 402.5 Td (charter RC BN3583778 so financial ledgers, team responsibilities, and compliance) Tj ET
+BT 0.14 0.16 0.20 rg /F1 9.3 Tf 52 390 Td (evidence stay aligned as transaction volume grows.) Tj ET
+BT 0.12 0.18 0.25 rg /F1 9.0 Tf 60 373.5 Td (- Control A: Document baseline measurement prior to rolling out Section 2) Tj ET
+BT 0.12 0.18 0.25 rg /F1 9.0 Tf 60 361.5 Td (changes) Tj ET
+BT 0.12 0.18 0.25 rg /F1 9.0 Tf 60 349.5 Td (- Control B: Assign a single named operator with clear weekly variance) Tj ET
+BT 0.12 0.18 0.25 rg /F1 9.0 Tf 60 337.5 Td (thresholds) Tj ET
+BT 0.12 0.18 0.25 rg /F1 9.0 Tf 60 325.5 Td (- Control C: Archive verified outcomes and supporting calculations in your) Tj ET
+BT 0.12 0.18 0.25 rg /F1 9.0 Tf 60 313.5 Td (executive repository) Tj ET
+q 0.96 0.97 0.99 rg 48 74 516 42 re f Q
+q 0.043 0.075 0.169 RG 0.6 w 48 74 516 42 re S Q
+BT 0.043 0.075 0.169 rg /F2 8.5 Tf 56 102 Td (EXECUTIVE VERIFICATION & IMPLEMENTATION NOTE) Tj ET
+BT 0.20 0.24 0.30 rg /F1 8.2 Tf 56 90 Td (Lock custom account creation to Controller/Admin roles so junior staff cannot fragment) Tj ET
+BT 0.20 0.24 0.30 rg /F1 8.2 Tf 56 80 Td (expense codes.) Tj ET
+q 0.80 0.82 0.86 RG 0.6 w 36 52 m 576 52 l S Q
+BT 0.32 0.36 0.42 rg /F1 7.8 Tf 40 38 Td (SIRWISE Charter RC BN3583778 | Proprietor: Ifiok Enyiema | WhatsApp: +2348033584736 | goyedagosmessenterprise@gmail.com) Tj ET
+BT 0.043 0.075 0.169 rg /F2 8 Tf 500 38 Td (Page 2 of 7) Tj ET
 endstream
 endobj
+9 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Resources << /Font << /F1 3 0 R /F2 4 0 R >> >> /Contents 10 0 R >>
+endobj
 10 0 obj
-<< /Type /Page /Parent 11 0 R /MediaBox [0 0 612 792] /Resources << /Font << /F1 1 0 R /F2 2 0 R >> >> /Contents 9 0 R >>
+<< /Length 4172 >>
+stream
+q
+0.043 0.075 0.169 rg
+36 732 540 44 re f
+1.0 0.843 0.0 rg
+36 729 540 3 re f
+Q
+BT
+1.0 0.843 0.0 rg
+/F2 11 Tf 48 758 Td (SIRWISE GLOBAL DIGITAL KNOWLEDGE HUB  |  SKU-SIR-LEDGER-ACC) Tj
+1 1 1 rg
+/F1 9 Tf 0 -14 Td (LedgerWise Cloud Accounting Software  -  Section 3: Module 2: Client Invoicing, Tax & Receivables Aging) Tj
+ET
+q 0.82 0.85 0.90 RG 0.7 w 36 62 540 658 re S Q
+BT 0.043 0.075 0.169 rg /F2 14.2 Tf 48 696 Td (Module 2: Client Invoicing, Tax & Receivables Aging) Tj ET
+BT 0.35 0.40 0.48 rg /F1 9.5 Tf 48 678 Td (Compliant Sequential Billing and Automated Cash Collection Controls) Tj ET
+q 0.85 0.68 0.0 RG 1.2 w 48 669 m 564 669 l S Q
+BT 0.07 0.15 0.32 rg /F2 11 Tf 48 651 Td (1. End-to-End Accounts Receivable Lifecycle) Tj ET
+BT 0.14 0.16 0.20 rg /F1 9.3 Tf 52 637 Td (Each issued invoice enforces sequential numbering \(INV-YYYY-0001\), registered) Tj ET
+BT 0.14 0.16 0.20 rg /F1 9.3 Tf 52 624.5 Td (supplier charter details \(RC BN3583778\), line-item tax calculations, and explicit) Tj ET
+BT 0.14 0.16 0.20 rg /F1 9.3 Tf 52 612 Td (settlement terms. Draft documents never pollute revenue reports until finalized.) Tj ET
+BT 0.14 0.16 0.20 rg /F1 9.3 Tf 52 595.5 Td (Automated AR Aging buckets group open balances across Current, 1-30 Days, 31-60) Tj ET
+BT 0.14 0.16 0.20 rg /F1 9.3 Tf 52 583 Td (Days, 61-90 Days, and 90+ Days Overdue.) Tj ET
+BT 0.12 0.18 0.25 rg /F1 9.0 Tf 60 566.5 Td (- Automated Collection Cadence: Day -3 due reminder, Day +1 overdue notice, Day) Tj ET
+BT 0.12 0.18 0.25 rg /F1 9.0 Tf 60 554.5 Td (+14 escalation) Tj ET
+BT 0.12 0.18 0.25 rg /F1 9.0 Tf 60 542.5 Td (- Partial Settlement Support: Tracks remaining balance cleanly while locking) Tj ET
+BT 0.12 0.18 0.25 rg /F1 9.0 Tf 60 530.5 Td (original invoice face) Tj ET
+BT 0.12 0.18 0.25 rg /F1 9.0 Tf 60 518.5 Td (- Credit Memo Workflow: Linked directly to original invoice ID for auditable) Tj ET
+BT 0.12 0.18 0.25 rg /F1 9.0 Tf 60 506.5 Td (refunds) Tj ET
+BT 0.07 0.15 0.32 rg /F2 11 Tf 48 483.5 Td (2. Operational Control Points & Practical Application \(SKU-SIR-LEDGER-ACC\)) Tj ET
+BT 0.14 0.16 0.20 rg /F1 9.3 Tf 52 469.5 Td (To translate Module 2: Client Invoicing, Tax & Receivables Aging into measurable) Tj ET
+BT 0.14 0.16 0.20 rg /F1 9.3 Tf 52 457 Td (commercial performance inside your organization, establish weekly accountability) Tj ET
+BT 0.14 0.16 0.20 rg /F1 9.3 Tf 52 444.5 Td (reviews pairing quantitative metrics with documented owner sign-offs. Never leave) Tj ET
+BT 0.14 0.16 0.20 rg /F1 9.3 Tf 52 432 Td (strategic assumptions unmeasured across fiscal quarters.) Tj ET
+BT 0.14 0.16 0.20 rg /F1 9.3 Tf 52 415.5 Td (Cross-reference every update against SIRWISE executive governance standards under) Tj ET
+BT 0.14 0.16 0.20 rg /F1 9.3 Tf 52 403 Td (charter RC BN3583778 so financial ledgers, team responsibilities, and compliance) Tj ET
+BT 0.14 0.16 0.20 rg /F1 9.3 Tf 52 390.5 Td (evidence stay aligned as transaction volume grows.) Tj ET
+BT 0.12 0.18 0.25 rg /F1 9.0 Tf 60 374 Td (- Control A: Document baseline measurement prior to rolling out Section 3) Tj ET
+BT 0.12 0.18 0.25 rg /F1 9.0 Tf 60 362 Td (changes) Tj ET
+BT 0.12 0.18 0.25 rg /F1 9.0 Tf 60 350 Td (- Control B: Assign a single named operator with clear weekly variance) Tj ET
+BT 0.12 0.18 0.25 rg /F1 9.0 Tf 60 338 Td (thresholds) Tj ET
+BT 0.12 0.18 0.25 rg /F1 9.0 Tf 60 326 Td (- Control C: Archive verified outcomes and supporting calculations in your) Tj ET
+BT 0.12 0.18 0.25 rg /F1 9.0 Tf 60 314 Td (executive repository) Tj ET
+q 0.96 0.97 0.99 rg 48 74 516 42 re f Q
+q 0.043 0.075 0.169 RG 0.6 w 48 74 516 42 re S Q
+BT 0.043 0.075 0.169 rg /F2 8.5 Tf 56 102 Td (EXECUTIVE VERIFICATION & IMPLEMENTATION NOTE) Tj ET
+BT 0.20 0.24 0.30 rg /F1 8.2 Tf 56 90 Td (Review the 31+ Days Overdue AR bucket every Friday morning to keep Days Sales) Tj ET
+BT 0.20 0.24 0.30 rg /F1 8.2 Tf 56 80 Td (Outstanding \(DSO\) low.) Tj ET
+q 0.80 0.82 0.86 RG 0.6 w 36 52 m 576 52 l S Q
+BT 0.32 0.36 0.42 rg /F1 7.8 Tf 40 38 Td (SIRWISE Charter RC BN3583778 | Proprietor: Ifiok Enyiema | WhatsApp: +2348033584736 | goyedagosmessenterprise@gmail.com) Tj ET
+BT 0.043 0.075 0.169 rg /F2 8 Tf 500 38 Td (Page 3 of 7) Tj ET
+endstream
 endobj
 11 0 obj
-<< /Type /Pages /Kids [4 0 R 6 0 R 8 0 R 10 0 R] /Count 4 >>
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Resources << /Font << /F1 3 0 R /F2 4 0 R >> >> /Contents 12 0 R >>
 endobj
 12 0 obj
-<< /Type /Catalog /Pages 11 0 R >>
+<< /Length 3967 >>
+stream
+q
+0.043 0.075 0.169 rg
+36 732 540 44 re f
+1.0 0.843 0.0 rg
+36 729 540 3 re f
+Q
+BT
+1.0 0.843 0.0 rg
+/F2 11 Tf 48 758 Td (SIRWISE GLOBAL DIGITAL KNOWLEDGE HUB  |  SKU-SIR-LEDGER-ACC) Tj
+1 1 1 rg
+/F1 9 Tf 0 -14 Td (LedgerWise Cloud Accounting Software  -  Section 4: Module 3: Automated Balance Sheet & Cash Reporting) Tj
+ET
+q 0.82 0.85 0.90 RG 0.7 w 36 62 540 658 re S Q
+BT 0.043 0.075 0.169 rg /F2 14.2 Tf 48 696 Td (Module 3: Automated Balance Sheet & Cash Reporting) Tj ET
+BT 0.35 0.40 0.48 rg /F1 9.5 Tf 48 678 Td (Trial Balance Integrity Checks and Executive Financial Ratios) Tj ET
+q 0.85 0.68 0.0 RG 1.2 w 48 669 m 564 669 l S Q
+BT 0.07 0.15 0.32 rg /F2 11 Tf 48 651 Td (1. Fundamental Accounting Equation Verification) Tj ET
+BT 0.14 0.16 0.20 rg /F1 9.3 Tf 52 637 Td (LedgerWise runs automated Trial Balance validation ensuring Assets == Liabilities +) Tj ET
+BT 0.14 0.16 0.20 rg /F1 9.3 Tf 52 624.5 Td (Equity + Net Income before generating monthly statements. Indirect Cash Flow) Tj ET
+BT 0.14 0.16 0.20 rg /F1 9.3 Tf 52 612 Td (reconciles accrual Net Income back to actual cash movement across receivables,) Tj ET
+BT 0.14 0.16 0.20 rg /F1 9.3 Tf 52 599.5 Td (payables, and capital spend.) Tj ET
+BT 0.14 0.16 0.20 rg /F1 9.3 Tf 52 583 Td (Dashboard KPI cards monitor liquidity and profitability ratios continuously.) Tj ET
+BT 0.12 0.18 0.25 rg /F1 9.0 Tf 60 566.5 Td (- Gross Margin % = \(Net Revenue - COGS\) / Net Revenue) Tj ET
+BT 0.12 0.18 0.25 rg /F1 9.0 Tf 60 554.5 Td (- Current Ratio = Current Assets / Current Liabilities \(Institutional Target >=) Tj ET
+BT 0.12 0.18 0.25 rg /F1 9.0 Tf 60 542.5 Td (1.5x\)) Tj ET
+BT 0.12 0.18 0.25 rg /F1 9.0 Tf 60 530.5 Td (- Operating Cash Conversion = Operating Cash Flow / EBITDA) Tj ET
+BT 0.07 0.15 0.32 rg /F2 11 Tf 48 507.5 Td (2. Operational Control Points & Practical Application \(SKU-SIR-LEDGER-ACC\)) Tj ET
+BT 0.14 0.16 0.20 rg /F1 9.3 Tf 52 493.5 Td (To translate Module 3: Automated Balance Sheet & Cash Reporting into measurable) Tj ET
+BT 0.14 0.16 0.20 rg /F1 9.3 Tf 52 481 Td (commercial performance inside your organization, establish weekly accountability) Tj ET
+BT 0.14 0.16 0.20 rg /F1 9.3 Tf 52 468.5 Td (reviews pairing quantitative metrics with documented owner sign-offs. Never leave) Tj ET
+BT 0.14 0.16 0.20 rg /F1 9.3 Tf 52 456 Td (strategic assumptions unmeasured across fiscal quarters.) Tj ET
+BT 0.14 0.16 0.20 rg /F1 9.3 Tf 52 439.5 Td (Cross-reference every update against SIRWISE executive governance standards under) Tj ET
+BT 0.14 0.16 0.20 rg /F1 9.3 Tf 52 427 Td (charter RC BN3583778 so financial ledgers, team responsibilities, and compliance) Tj ET
+BT 0.14 0.16 0.20 rg /F1 9.3 Tf 52 414.5 Td (evidence stay aligned as transaction volume grows.) Tj ET
+BT 0.12 0.18 0.25 rg /F1 9.0 Tf 60 398 Td (- Control A: Document baseline measurement prior to rolling out Section 4) Tj ET
+BT 0.12 0.18 0.25 rg /F1 9.0 Tf 60 386 Td (changes) Tj ET
+BT 0.12 0.18 0.25 rg /F1 9.0 Tf 60 374 Td (- Control B: Assign a single named operator with clear weekly variance) Tj ET
+BT 0.12 0.18 0.25 rg /F1 9.0 Tf 60 362 Td (thresholds) Tj ET
+BT 0.12 0.18 0.25 rg /F1 9.0 Tf 60 350 Td (- Control C: Archive verified outcomes and supporting calculations in your) Tj ET
+BT 0.12 0.18 0.25 rg /F1 9.0 Tf 60 338 Td (executive repository) Tj ET
+q 0.96 0.97 0.99 rg 48 74 516 42 re f Q
+q 0.043 0.075 0.169 RG 0.6 w 48 74 516 42 re S Q
+BT 0.043 0.075 0.169 rg /F2 8.5 Tf 56 102 Td (EXECUTIVE VERIFICATION & IMPLEMENTATION NOTE) Tj ET
+BT 0.20 0.24 0.30 rg /F1 8.2 Tf 56 90 Td (Reconcile ending Balance Sheet cash line directly against bank and digital wallet) Tj ET
+BT 0.20 0.24 0.30 rg /F1 8.2 Tf 56 80 Td (statements monthly.) Tj ET
+q 0.80 0.82 0.86 RG 0.6 w 36 52 m 576 52 l S Q
+BT 0.32 0.36 0.42 rg /F1 7.8 Tf 40 38 Td (SIRWISE Charter RC BN3583778 | Proprietor: Ifiok Enyiema | WhatsApp: +2348033584736 | goyedagosmessenterprise@gmail.com) Tj ET
+BT 0.043 0.075 0.169 rg /F2 8 Tf 500 38 Td (Page 4 of 7) Tj ET
+endstream
+endobj
+13 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Resources << /Font << /F1 3 0 R /F2 4 0 R >> >> /Contents 14 0 R >>
+endobj
+14 0 obj
+<< /Length 4121 >>
+stream
+q
+0.043 0.075 0.169 rg
+36 732 540 44 re f
+1.0 0.843 0.0 rg
+36 729 540 3 re f
+Q
+BT
+1.0 0.843 0.0 rg
+/F2 11 Tf 48 758 Td (SIRWISE GLOBAL DIGITAL KNOWLEDGE HUB  |  SKU-SIR-LEDGER-ACC) Tj
+1 1 1 rg
+/F1 9 Tf 0 -14 Td (LedgerWise Cloud Accounting Software  -  Section 5: Module 4: Role-Based Permissions & Audit Trail Security) Tj
+ET
+q 0.82 0.85 0.90 RG 0.7 w 36 62 540 658 re S Q
+BT 0.043 0.075 0.169 rg /F2 14.2 Tf 48 696 Td (Module 4: Role-Based Permissions & Audit Trail Security) Tj ET
+BT 0.35 0.40 0.48 rg /F1 9.5 Tf 48 678 Td (Segregation of Duties, Period Locks, and Immutable Logging) Tj ET
+q 0.85 0.68 0.0 RG 1.2 w 48 669 m 564 669 l S Q
+BT 0.07 0.15 0.32 rg /F2 11 Tf 48 651 Td (1. Internal Controls & Access Segregation) Tj ET
+BT 0.14 0.16 0.20 rg /F1 9.3 Tf 52 637 Td (Enforce strict segregation of duties: Billing Clerks create draft invoices,) Tj ET
+BT 0.14 0.16 0.20 rg /F1 9.3 Tf 52 624.5 Td (Controllers approve vendor payouts and reconcile feeds, and External Auditors) Tj ET
+BT 0.14 0.16 0.20 rg /F1 9.3 Tf 52 612 Td (receive strictly read-only access. Every state change records user ID, UTC) Tj ET
+BT 0.14 0.16 0.20 rg /F1 9.3 Tf 52 599.5 Td (timestamp, and device metadata.) Tj ET
+BT 0.14 0.16 0.20 rg /F1 9.3 Tf 52 583 Td (Once a fiscal month closes, lock the period against back-dated edits.) Tj ET
+BT 0.12 0.18 0.25 rg /F1 9.0 Tf 60 566.5 Td (- Offline-First Queue: Captures field receipts reliably and syncs via idempotent) Tj ET
+BT 0.12 0.18 0.25 rg /F1 9.0 Tf 60 554.5 Td (UUIDs) Tj ET
+BT 0.12 0.18 0.25 rg /F1 9.0 Tf 60 542.5 Td (- Localized Tax Matrix: Supports configurable regional VAT, GST, and withholding) Tj ET
+BT 0.12 0.18 0.25 rg /F1 9.0 Tf 60 530.5 Td (rules) Tj ET
+BT 0.12 0.18 0.25 rg /F1 9.0 Tf 60 518.5 Td (- Automated Exception Queue: Flags duplicate vendor bills or out-of-policy) Tj ET
+BT 0.12 0.18 0.25 rg /F1 9.0 Tf 60 506.5 Td (expenses instantly) Tj ET
+BT 0.07 0.15 0.32 rg /F2 11 Tf 48 483.5 Td (2. Operational Control Points & Practical Application \(SKU-SIR-LEDGER-ACC\)) Tj ET
+BT 0.14 0.16 0.20 rg /F1 9.3 Tf 52 469.5 Td (To translate Module 4: Role-Based Permissions & Audit Trail Security into measurable) Tj ET
+BT 0.14 0.16 0.20 rg /F1 9.3 Tf 52 457 Td (commercial performance inside your organization, establish weekly accountability) Tj ET
+BT 0.14 0.16 0.20 rg /F1 9.3 Tf 52 444.5 Td (reviews pairing quantitative metrics with documented owner sign-offs. Never leave) Tj ET
+BT 0.14 0.16 0.20 rg /F1 9.3 Tf 52 432 Td (strategic assumptions unmeasured across fiscal quarters.) Tj ET
+BT 0.14 0.16 0.20 rg /F1 9.3 Tf 52 415.5 Td (Cross-reference every update against SIRWISE executive governance standards under) Tj ET
+BT 0.14 0.16 0.20 rg /F1 9.3 Tf 52 403 Td (charter RC BN3583778 so financial ledgers, team responsibilities, and compliance) Tj ET
+BT 0.14 0.16 0.20 rg /F1 9.3 Tf 52 390.5 Td (evidence stay aligned as transaction volume grows.) Tj ET
+BT 0.12 0.18 0.25 rg /F1 9.0 Tf 60 374 Td (- Control A: Document baseline measurement prior to rolling out Section 5) Tj ET
+BT 0.12 0.18 0.25 rg /F1 9.0 Tf 60 362 Td (changes) Tj ET
+BT 0.12 0.18 0.25 rg /F1 9.0 Tf 60 350 Td (- Control B: Assign a single named operator with clear weekly variance) Tj ET
+BT 0.12 0.18 0.25 rg /F1 9.0 Tf 60 338 Td (thresholds) Tj ET
+BT 0.12 0.18 0.25 rg /F1 9.0 Tf 60 326 Td (- Control C: Archive verified outcomes and supporting calculations in your) Tj ET
+BT 0.12 0.18 0.25 rg /F1 9.0 Tf 60 314 Td (executive repository) Tj ET
+q 0.96 0.97 0.99 rg 48 74 516 42 re f Q
+q 0.043 0.075 0.169 RG 0.6 w 48 74 516 42 re S Q
+BT 0.043 0.075 0.169 rg /F2 8.5 Tf 56 102 Td (EXECUTIVE VERIFICATION & IMPLEMENTATION NOTE) Tj ET
+BT 0.20 0.24 0.30 rg /F1 8.2 Tf 56 90 Td (Audit active user permission roles quarterly and immediately revoke departed) Tj ET
+BT 0.20 0.24 0.30 rg /F1 8.2 Tf 56 80 Td (contractor access.) Tj ET
+q 0.80 0.82 0.86 RG 0.6 w 36 52 m 576 52 l S Q
+BT 0.32 0.36 0.42 rg /F1 7.8 Tf 40 38 Td (SIRWISE Charter RC BN3583778 | Proprietor: Ifiok Enyiema | WhatsApp: +2348033584736 | goyedagosmessenterprise@gmail.com) Tj ET
+BT 0.043 0.075 0.169 rg /F2 8 Tf 500 38 Td (Page 5 of 7) Tj ET
+endstream
+endobj
+15 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Resources << /Font << /F1 3 0 R /F2 4 0 R >> >> /Contents 16 0 R >>
+endobj
+16 0 obj
+<< /Length 4001 >>
+stream
+q
+0.043 0.075 0.169 rg
+36 732 540 44 re f
+1.0 0.843 0.0 rg
+36 729 540 3 re f
+Q
+BT
+1.0 0.843 0.0 rg
+/F2 11 Tf 48 758 Td (SIRWISE GLOBAL DIGITAL KNOWLEDGE HUB  |  SKU-SIR-LEDGER-ACC) Tj
+1 1 1 rg
+/F1 9 Tf 0 -14 Td (LedgerWise Cloud Accounting Software  -  Section 6: 5-Day Month-End Close SOP & Official Support Appendix) Tj
+ET
+q 0.82 0.85 0.90 RG 0.7 w 36 62 540 658 re S Q
+BT 0.043 0.075 0.169 rg /F2 14.2 Tf 48 696 Td (5-Day Month-End Close SOP & Official Support Appendix) Tj ET
+BT 0.35 0.40 0.48 rg /F1 9.5 Tf 48 678 Td (Repeatable Financial Close Calendar & Verified SIRWISE Contact Desk) Tj ET
+q 0.85 0.68 0.0 RG 1.2 w 48 669 m 564 669 l S Q
+BT 0.07 0.15 0.32 rg /F2 11 Tf 48 651 Td (1. Five-Day Month-End Close Calendar) Tj ET
+BT 0.14 0.16 0.20 rg /F1 9.3 Tf 52 637 Td (Day 1: Reconcile all bank, card, and Pi settlement feeds. Day 2: Post all pending) Tj ET
+BT 0.14 0.16 0.20 rg /F1 9.3 Tf 52 624.5 Td (vendor invoices and verify client billing cutoff. Day 3: Record payroll accruals,) Tj ET
+BT 0.14 0.16 0.20 rg /F1 9.3 Tf 52 612 Td (depreciation, and prepaid amortizations. Day 4: Run Trial Balance & >5% variance) Tj ET
+BT 0.14 0.16 0.20 rg /F1 9.3 Tf 52 599.5 Td (review. Day 5: Lock closed fiscal period and distribute financial pack.) Tj ET
+BT 0.12 0.18 0.25 rg /F1 9.0 Tf 60 583 Td (- Official Web Hub: https://sirwise.vercel.app) Tj ET
+BT 0.12 0.18 0.25 rg /F1 9.0 Tf 60 571 Td (- Official PiNet Hub: https://sirwisexa1186.pinet.com) Tj ET
+BT 0.12 0.18 0.25 rg /F1 9.0 Tf 60 559 Td (- Proprietor & Systems Lead: Ifiok Enyiema \(Charter RC BN3583778\)) Tj ET
+BT 0.12 0.18 0.25 rg /F1 9.0 Tf 60 547 Td (- Direct Email: goyedagosmessenterprise@gmail.com) Tj ET
+BT 0.12 0.18 0.25 rg /F1 9.0 Tf 60 535 Td (- Verified WhatsApp Line: +2348033584736) Tj ET
+BT 0.07 0.15 0.32 rg /F2 11 Tf 48 512 Td (2. Operational Control Points & Practical Application \(SKU-SIR-LEDGER-ACC\)) Tj ET
+BT 0.14 0.16 0.20 rg /F1 9.3 Tf 52 498 Td (To translate 5-Day Month-End Close SOP & Official Support Appendix into measurable) Tj ET
+BT 0.14 0.16 0.20 rg /F1 9.3 Tf 52 485.5 Td (commercial performance inside your organization, establish weekly accountability) Tj ET
+BT 0.14 0.16 0.20 rg /F1 9.3 Tf 52 473 Td (reviews pairing quantitative metrics with documented owner sign-offs. Never leave) Tj ET
+BT 0.14 0.16 0.20 rg /F1 9.3 Tf 52 460.5 Td (strategic assumptions unmeasured across fiscal quarters.) Tj ET
+BT 0.14 0.16 0.20 rg /F1 9.3 Tf 52 444 Td (Cross-reference every update against SIRWISE executive governance standards under) Tj ET
+BT 0.14 0.16 0.20 rg /F1 9.3 Tf 52 431.5 Td (charter RC BN3583778 so financial ledgers, team responsibilities, and compliance) Tj ET
+BT 0.14 0.16 0.20 rg /F1 9.3 Tf 52 419 Td (evidence stay aligned as transaction volume grows.) Tj ET
+BT 0.12 0.18 0.25 rg /F1 9.0 Tf 60 402.5 Td (- Control A: Document baseline measurement prior to rolling out Section 6) Tj ET
+BT 0.12 0.18 0.25 rg /F1 9.0 Tf 60 390.5 Td (changes) Tj ET
+BT 0.12 0.18 0.25 rg /F1 9.0 Tf 60 378.5 Td (- Control B: Assign a single named operator with clear weekly variance) Tj ET
+BT 0.12 0.18 0.25 rg /F1 9.0 Tf 60 366.5 Td (thresholds) Tj ET
+BT 0.12 0.18 0.25 rg /F1 9.0 Tf 60 354.5 Td (- Control C: Archive verified outcomes and supporting calculations in your) Tj ET
+BT 0.12 0.18 0.25 rg /F1 9.0 Tf 60 342.5 Td (executive repository) Tj ET
+q 0.96 0.97 0.99 rg 48 74 516 42 re f Q
+q 0.043 0.075 0.169 RG 0.6 w 48 74 516 42 re S Q
+BT 0.043 0.075 0.169 rg /F2 8.5 Tf 56 102 Td (EXECUTIVE VERIFICATION & IMPLEMENTATION NOTE) Tj ET
+BT 0.20 0.24 0.30 rg /F1 8.2 Tf 56 90 Td (Reach out via WhatsApp +2348033584736 for custom LedgerWise deployment or) Tj ET
+BT 0.20 0.24 0.30 rg /F1 8.2 Tf 56 80 Td (chart-of-accounts onboarding.) Tj ET
+q 0.80 0.82 0.86 RG 0.6 w 36 52 m 576 52 l S Q
+BT 0.32 0.36 0.42 rg /F1 7.8 Tf 40 38 Td (SIRWISE Charter RC BN3583778 | Proprietor: Ifiok Enyiema | WhatsApp: +2348033584736 | goyedagosmessenterprise@gmail.com) Tj ET
+BT 0.043 0.075 0.169 rg /F2 8 Tf 500 38 Td (Page 6 of 7) Tj ET
+endstream
+endobj
+17 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Resources << /Font << /F1 3 0 R /F2 4 0 R >> >> /Contents 18 0 R >>
+endobj
+18 0 obj
+<< /Length 4768 >>
+stream
+q
+0.043 0.075 0.169 rg
+36 732 540 44 re f
+1.0 0.843 0.0 rg
+36 729 540 3 re f
+Q
+BT
+1.0 0.843 0.0 rg
+/F2 11 Tf 48 758 Td (SIRWISE GLOBAL DIGITAL KNOWLEDGE HUB  |  SKU-SIR-LEDGER-ACC) Tj
+1 1 1 rg
+/F1 9 Tf 0 -14 Td (LedgerWise Cloud Accounting Software  -  Section 7: Implementation Scorecard & Executive Worksheet \(SKU-SIR-LEDGER-ACC\)) Tj
+ET
+q 0.82 0.85 0.90 RG 0.7 w 36 62 540 658 re S Q
+BT 0.043 0.075 0.169 rg /F2 14.2 Tf 48 696 Td (Implementation Scorecard & Executive Worksheet \(SKU-SIR-LEDGER-ACC\)) Tj ET
+BT 0.35 0.40 0.48 rg /F1 9.5 Tf 48 678 Td (Structured Verification Matrix & 30-Day Execution Sign-Off for LedgerWise Cloud Accounting Software) Tj ET
+q 0.85 0.68 0.0 RG 1.2 w 48 669 m 564 669 l S Q
+BT 0.07 0.15 0.32 rg /F2 11 Tf 48 651 Td (1. LedgerWise Cloud Accounting Software Deployment Verification Matrix) Tj ET
+BT 0.14 0.16 0.20 rg /F1 9.3 Tf 52 637 Td (Use this formal sign-off worksheet to track team adoption of LedgerWise Cloud) Tj ET
+BT 0.14 0.16 0.20 rg /F1 9.3 Tf 52 624.5 Td (Accounting Software \(SKU-SIR-LEDGER-ACC\). Every operational control below should be) Tj ET
+BT 0.14 0.16 0.20 rg /F1 9.3 Tf 52 612 Td (reviewed by department leads during weekly governance check-ins and verified against) Tj ET
+BT 0.14 0.16 0.20 rg /F1 9.3 Tf 52 599.5 Td (live performance metrics before advancing to the next milestone.) Tj ET
+BT 0.14 0.16 0.20 rg /F1 9.3 Tf 52 583 Td (Organizations implementing structured accountability checklists achieve measurable) Tj ET
+BT 0.14 0.16 0.20 rg /F1 9.3 Tf 52 570.5 Td (execution velocity improvements while eliminating compliance blind spots,) Tj ET
+BT 0.14 0.16 0.20 rg /F1 9.3 Tf 52 558 Td (undocumented financial variances, and ad-hoc operational rework.) Tj ET
+BT 0.12 0.18 0.25 rg /F1 9.0 Tf 60 541.5 Td (- Week 1 Milestone: Baseline audit completed and core LedgerWise Cloud) Tj ET
+BT 0.12 0.18 0.25 rg /F1 9.0 Tf 60 529.5 Td (Accounting Software architecture mapped to team owners) Tj ET
+BT 0.12 0.18 0.25 rg /F1 9.0 Tf 60 517.5 Td (- Week 2 Milestone: Quantitative KPIs, templates, and governance guardrails) Tj ET
+BT 0.12 0.18 0.25 rg /F1 9.0 Tf 60 505.5 Td (deployed into daily workflow) Tj ET
+BT 0.12 0.18 0.25 rg /F1 9.0 Tf 60 493.5 Td (- Week 3 Milestone: Cross-team operational dry run completed and variance) Tj ET
+BT 0.12 0.18 0.25 rg /F1 9.0 Tf 60 481.5 Td (exceptions remediated) Tj ET
+BT 0.12 0.18 0.25 rg /F1 9.0 Tf 60 469.5 Td (- Week 4 Milestone: Executive review signed off under Charter RC BN3583778) Tj ET
+BT 0.12 0.18 0.25 rg /F1 9.0 Tf 60 457.5 Td (accountability standards) Tj ET
+BT 0.07 0.15 0.32 rg /F2 11 Tf 48 434.5 Td (2. Authorized License Verification & Direct SIRWISE Support) Tj ET
+BT 0.14 0.16 0.20 rg /F1 9.3 Tf 52 420.5 Td (This digital package \(LedgerWise Cloud Accounting Software, SKU SKU-SIR-LEDGER-ACC\)) Tj ET
+BT 0.14 0.16 0.20 rg /F1 9.3 Tf 52 408 Td (is released strictly upon verified Pi Network payment settlement through the SIRWISE) Tj ET
+BT 0.14 0.16 0.20 rg /F1 9.3 Tf 52 395.5 Td (Global Digital Knowledge Hub. All frameworks, models, and playbooks remain the) Tj ET
+BT 0.14 0.16 0.20 rg /F1 9.3 Tf 52 383 Td (proprietary intellectual property of SIRWISE Hub.) Tj ET
+BT 0.14 0.16 0.20 rg /F1 9.3 Tf 52 366.5 Td (For executive onboarding, corporate team licensing, or technical implementation) Tj ET
+BT 0.14 0.16 0.20 rg /F1 9.3 Tf 52 354 Td (support, contact Proprietor Ifiok Enyiema via verified WhatsApp \(+2348033584736\) or) Tj ET
+BT 0.14 0.16 0.20 rg /F1 9.3 Tf 52 341.5 Td (official email \(goyedagosmessenterprise@gmail.com\).) Tj ET
+BT 0.12 0.18 0.25 rg /F1 9.0 Tf 60 325 Td (- Authorized Web Hub: https://sirwise.vercel.app) Tj ET
+BT 0.12 0.18 0.25 rg /F1 9.0 Tf 60 313 Td (- Authorized PiNet Portal: https://sirwisexa1186.pinet.com) Tj ET
+BT 0.12 0.18 0.25 rg /F1 9.0 Tf 60 301 Td (- Proprietor & Executive Lead: Ifiok Enyiema \(Charter RC BN3583778\)) Tj ET
+BT 0.12 0.18 0.25 rg /F1 9.0 Tf 60 289 Td (- Verified WhatsApp Support: +2348033584736) Tj ET
+BT 0.12 0.18 0.25 rg /F1 9.0 Tf 60 277 Td (- Official Support Email: goyedagosmessenterprise@gmail.com) Tj ET
+q 0.96 0.97 0.99 rg 48 74 516 42 re f Q
+q 0.043 0.075 0.169 RG 0.6 w 48 74 516 42 re S Q
+BT 0.043 0.075 0.169 rg /F2 8.5 Tf 56 102 Td (EXECUTIVE VERIFICATION & IMPLEMENTATION NOTE) Tj ET
+BT 0.20 0.24 0.30 rg /F1 8.2 Tf 56 90 Td (Archive this signed worksheet alongside your SKU-SIR-LEDGER-ACC operating records.) Tj ET
+BT 0.20 0.24 0.30 rg /F1 8.2 Tf 56 80 Td (Questions? WhatsApp +2348033584736.) Tj ET
+q 0.80 0.82 0.86 RG 0.6 w 36 52 m 576 52 l S Q
+BT 0.32 0.36 0.42 rg /F1 7.8 Tf 40 38 Td (SIRWISE Charter RC BN3583778 | Proprietor: Ifiok Enyiema | WhatsApp: +2348033584736 | goyedagosmessenterprise@gmail.com) Tj ET
+BT 0.043 0.075 0.169 rg /F2 8 Tf 500 38 Td (Page 7 of 7) Tj ET
+endstream
 endobj
 xref
-0 13
+0 19
 0000000000 65535 f 
 0000000015 00000 n 
-0000000085 00000 n 
-0000000160 00000 n 
-0000002769 00000 n 
-0000002906 00000 n 
-0000005203 00000 n 
-0000005340 00000 n 
-0000007785 00000 n 
-0000007922 00000 n 
-0000009700 00000 n 
-0000009838 00000 n 
-0000009915 00000 n 
+0000000064 00000 n 
+0000000163 00000 n 
+0000000233 00000 n 
+0000000308 00000 n 
+0000000444 00000 n 
+0000004862 00000 n 
+0000004998 00000 n 
+0000009282 00000 n 
+0000009419 00000 n 
+0000013644 00000 n 
+0000013782 00000 n 
+0000017802 00000 n 
+0000017940 00000 n 
+0000022114 00000 n 
+0000022252 00000 n 
+0000026306 00000 n 
+0000026444 00000 n 
 trailer
-<< /Size 13 /Root 12 0 R >>
+<< /Size 19 /Root 1 0 R >>
 startxref
-9966
+31265
 %%EOF

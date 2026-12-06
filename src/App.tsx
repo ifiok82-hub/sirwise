@@ -78,18 +78,6 @@ export default function App() {
   // Products state (initialized IMMEDIATELY with all 8 official products to guarantee instant mobile/desktop rendering)
   const [programmesList, setProgrammesList] = useState<DigitalProduct[]>(OFFICIAL_PRODUCTS);
 
-  // Unlocked products tracking: stores IDs of products unlocked exclusively via verified live payment callback
-  const [unlockedProductIds, setUnlockedProductIds] = useState<string[]>(() => {
-    try {
-      const stored = localStorage.getItem('sirwise_unlocked_products');
-      if (stored) {
-        const parsed = JSON.parse(stored);
-        if (Array.isArray(parsed)) return parsed;
-      }
-    } catch (e) {}
-    return [];
-  });
-
   // Per-product signed download tokens issued strictly by verified /api/pi/complete
   const [downloadTokens, setDownloadTokens] = useState<Record<string, { paymentId: string; token: string }>>(() => {
     try {
@@ -101,6 +89,47 @@ export default function App() {
     } catch (e) {}
     return {};
   });
+
+  // Unlocked products tracking: strictly requires matching verified token & paymentId
+  const [unlockedProductIds, setUnlockedProductIds] = useState<string[]>(() => {
+    try {
+      const stored = localStorage.getItem('sirwise_unlocked_products');
+      const storedTokensRaw = localStorage.getItem('sirwise_download_tokens');
+      const storedTokens = storedTokensRaw ? JSON.parse(storedTokensRaw) : {};
+      if (stored) {
+        const parsed = JSON.parse(stored);
+        if (Array.isArray(parsed)) {
+          const valid = parsed.filter(
+            (id) => typeof id === 'string' && storedTokens?.[id]?.token && storedTokens?.[id]?.paymentId
+          );
+          if (valid.length !== parsed.length) {
+            localStorage.setItem('sirwise_unlocked_products', JSON.stringify(valid));
+          }
+          return valid;
+        }
+      }
+    } catch (e) {}
+    return [];
+  });
+
+  const [downloadingProductId, setDownloadingProductId] = useState<string | null>(null);
+  const [downloadNotice, setDownloadNotice] = useState<string>('');
+  const [activeDownloadModal, setActiveDownloadModal] = useState<{
+    product: DigitalProduct;
+    filename: string;
+    sizeKb: string;
+    attachmentUrl: string;
+    inlineUrl: string;
+    blobUrl: string;
+  } | null>(null);
+
+  const isProductUnlockedCheck = (productId: string) =>
+    unlockedProductIds.includes(productId) &&
+    Boolean(downloadTokens[productId]?.token && downloadTokens[productId]?.paymentId);
+
+  const verifiedUnlockedIds = unlockedProductIds.filter((id) =>
+    Boolean(downloadTokens[id]?.token && downloadTokens[id]?.paymentId)
+  );
 
   // Active verified user session state
   const [currentUser, setCurrentUser] = useState<UserProfile>(() => {
@@ -377,7 +406,7 @@ export default function App() {
     }
   };
 
-  const getAuthorizedDownloadUrl = (product: DigitalProduct) => {
+  const getAuthorizedDownloadUrl = (product: DigitalProduct, inline = false) => {
     const filename = product.downloadUrl.split('/').pop() || 'package.pdf';
     const tok = downloadTokens[product.id];
     const params = new URLSearchParams({
@@ -386,7 +415,103 @@ export default function App() {
     });
     if (tok?.paymentId) params.set('paymentId', tok.paymentId);
     if (tok?.token) params.set('token', tok.token);
+    if (inline) params.set('inline', '1');
     return `${API_BASE}/download?${params.toString()}`;
+  };
+
+  const revokeProductUnlock = (productId: string) => {
+    setUnlockedProductIds((prev) => {
+      const next = prev.filter((id) => id !== productId);
+      try { localStorage.setItem('sirwise_unlocked_products', JSON.stringify(next)); } catch {}
+      return next;
+    });
+    setDownloadTokens((prev) => {
+      const next = { ...prev };
+      delete next[productId];
+      try { localStorage.setItem('sirwise_download_tokens', JSON.stringify(next)); } catch {}
+      return next;
+    });
+  };
+
+  const closeActiveDownloadModal = () => {
+    if (activeDownloadModal?.blobUrl) {
+      try { URL.revokeObjectURL(activeDownloadModal.blobUrl); } catch {}
+    }
+    setActiveDownloadModal(null);
+  };
+
+  const handleProductDownload = async (
+    e: React.MouseEvent<HTMLAnchorElement>,
+    product: DigitalProduct
+  ) => {
+    e.preventDefault();
+    const filename = product.downloadUrl.split('/').pop() || 'package.pdf';
+    const attachmentUrl = getAuthorizedDownloadUrl(product, false);
+    const inlineUrl = getAuthorizedDownloadUrl(product, true);
+
+    setDownloadNotice('');
+    setDownloadingProductId(product.id);
+    try {
+      const res = await fetch(attachmentUrl, {
+        method: 'GET',
+        credentials: 'include',
+      });
+
+      if (res.status === 403) {
+        revokeProductUnlock(product.id);
+        setDownloadNotice('Download locked — please complete verified Pi payment for this package first.');
+        return;
+      }
+
+      if (!res.ok) {
+        setDownloadNotice('Unable to retrieve package right now. Please tap Download again.');
+        return;
+      }
+
+      const buffer = await res.arrayBuffer();
+      if (!buffer || buffer.byteLength < 1024) {
+        setDownloadNotice('Package download verification failed. Please retry.');
+        return;
+      }
+
+      const pdfBlob = new Blob([buffer], { type: 'application/pdf' });
+      const blobUrl = URL.createObjectURL(pdfBlob);
+
+      // Trigger automatic browser download
+      const link = document.createElement('a');
+      link.href = blobUrl;
+      link.download = filename;
+      link.style.display = 'none';
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+
+      if (activeDownloadModal?.blobUrl) {
+        try { URL.revokeObjectURL(activeDownloadModal.blobUrl); } catch {}
+      }
+
+      setActiveDownloadModal({
+        product,
+        filename,
+        sizeKb: `${(buffer.byteLength / 1024).toFixed(1)} KB`,
+        attachmentUrl,
+        inlineUrl,
+        blobUrl,
+      });
+    } catch (err) {
+      console.error('Download fetch error:', err);
+      setDownloadNotice('Network error while preparing PDF download. Opening direct download options.');
+      setActiveDownloadModal({
+        product,
+        filename,
+        sizeKb: product.fileSize,
+        attachmentUrl,
+        inlineUrl,
+        blobUrl: '',
+      });
+    } finally {
+      setDownloadingProductId(null);
+    }
   };
 
   // Handle incomplete payments: NEVER approve old payment; cancel if no txid, complete if txid exists
@@ -1171,9 +1296,9 @@ export default function App() {
             >
               <Download className="w-3.5 h-3.5" />
               <span>Downloads</span>
-              {unlockedProductIds.length > 0 && (
+              {verifiedUnlockedIds.length > 0 && (
                 <span className="w-4 h-4 bg-emerald-500 text-black font-mono font-black text-[9px] rounded-full flex items-center justify-center">
-                  {unlockedProductIds.length}
+                  {verifiedUnlockedIds.length}
                 </span>
               )}
             </button>
@@ -1348,7 +1473,7 @@ export default function App() {
                   <div className="bg-black p-4 rounded-xl border border-zinc-850">
                     <span className="text-[10px] text-slate-500 uppercase block">Active Unlocked</span>
                     <span className="text-xl font-bold text-emerald-400">
-                      {unlockedProductIds.length} Packages
+                      {verifiedUnlockedIds.length} Packages
                     </span>
                   </div>
                   <div className="bg-black p-4 rounded-xl border border-zinc-850">
@@ -1648,10 +1773,23 @@ export default function App() {
               ))}
             </div>
 
+            {downloadNotice && (
+              <div className="max-w-3xl mx-auto p-3.5 rounded-xl bg-amber-950/50 border border-amber-500/40 text-amber-200 text-xs flex items-center justify-between gap-3">
+                <span>{downloadNotice}</span>
+                <button
+                  type="button"
+                  onClick={() => setDownloadNotice('')}
+                  className="px-2.5 py-1 rounded bg-amber-500/20 text-amber-100 text-[10px] font-bold uppercase"
+                >
+                  Dismiss
+                </button>
+              </div>
+            )}
+
             {/* 8 COURSE & PRODUCT CARDS GRID */}
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
               {filteredProducts.map(p => {
-                const isProductUnlocked = unlockedProductIds.includes(p.id);
+                const isProductUnlocked = isProductUnlockedCheck(p.id);
                 const filename = p.downloadUrl.split('/').pop() || 'package.pdf';
 
                 return (
@@ -1717,10 +1855,11 @@ export default function App() {
                         <a 
                           href={getAuthorizedDownloadUrl(p)}
                           download={filename}
+                          onClick={(e) => handleProductDownload(e, p)}
                           className="w-full py-3 bg-emerald-600 hover:bg-emerald-500 text-white font-black text-xs rounded-xl flex items-center justify-center gap-2 transition duration-200 uppercase tracking-wider font-montserrat shadow-md shadow-emerald-600/20 hover:shadow-emerald-600/40 hover:-translate-y-0.5 text-center"
                         >
                           <Unlock className="w-3.5 h-3.5" />
-                          <span>Unlocked • Download</span>
+                          <span>{downloadingProductId === p.id ? 'Preparing PDF...' : 'Unlocked • Download'}</span>
                         </a>
                       ) : (
                         <button 
@@ -1749,13 +1888,26 @@ export default function App() {
                 Licensed Downloads Portal
               </h2>
               <p className="text-xs text-slate-400 mt-1 font-sans">
-                {unlockedProductIds.length > 0 
-                  ? `${unlockedProductIds.length} licensed packages available for offline download.`
+                {verifiedUnlockedIds.length > 0 
+                  ? `${verifiedUnlockedIds.length} licensed packages available for offline download.`
                   : 'All downloadable packages are locked until payment confirmation. Select any course or package in the Knowledge Hub to unlock.'}
               </p>
             </div>
 
-            {unlockedProductIds.length === 0 ? (
+            {downloadNotice && (
+              <div className="p-3.5 rounded-xl bg-amber-950/50 border border-amber-500/40 text-amber-200 text-xs flex items-center justify-between gap-3">
+                <span>{downloadNotice}</span>
+                <button
+                  type="button"
+                  onClick={() => setDownloadNotice('')}
+                  className="px-2.5 py-1 rounded bg-amber-500/20 text-amber-100 text-[10px] font-bold uppercase"
+                >
+                  Dismiss
+                </button>
+              </div>
+            )}
+
+            {verifiedUnlockedIds.length === 0 ? (
               <div className="text-center py-16 border border-zinc-850 rounded-2xl bg-zinc-950 p-6 max-w-lg mx-auto">
                 <div className="w-14 h-14 bg-zinc-900 rounded-full flex items-center justify-center mx-auto mb-4 text-[#FFD700]">
                   <Lock className="w-6 h-6" />
@@ -1774,7 +1926,7 @@ export default function App() {
             ) : (
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 {programmesList
-                  .filter(prod => unlockedProductIds.includes(prod.id))
+                  .filter(prod => isProductUnlockedCheck(prod.id))
                   .map(prod => {
                     const filename = prod.downloadUrl.split('/').pop() || 'package.pdf';
                     return (
@@ -1786,10 +1938,11 @@ export default function App() {
                         <a
                           href={getAuthorizedDownloadUrl(prod)}
                           download={filename}
+                          onClick={(e) => handleProductDownload(e, prod)}
                           className="px-4 py-2.5 bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs rounded-lg uppercase font-montserrat flex items-center gap-1.5 shrink-0 transition duration-200 hover:-translate-y-0.5 shadow-md shadow-emerald-600/20"
                         >
                           <Download className="w-3.5 h-3.5" />
-                          Download
+                          <span>{downloadingProductId === prod.id ? 'Preparing...' : 'Download'}</span>
                         </a>
                       </div>
                     );
@@ -2107,6 +2260,71 @@ export default function App() {
 
             </div>
 
+          </div>
+        </div>
+      )}
+
+      {/* VERIFIED PDF PACKAGE DOWNLOAD & OPEN MODAL (Ensures Android Pi Browser & PiNet save/open reliably) */}
+      {activeDownloadModal && (
+        <div className="fixed inset-0 z-[99999] bg-[#0B132B]/95 backdrop-blur-md flex items-center justify-center p-4 animate-fade-in font-sans">
+          <div className="bg-[#0B132B] border-2 border-emerald-500/60 rounded-2xl w-full max-w-lg overflow-hidden shadow-2xl">
+            <div className="p-5 border-b border-zinc-800 bg-zinc-950 flex items-center justify-between">
+              <div className="flex items-center gap-2.5">
+                <FileText className="w-5 h-5 text-emerald-400" />
+                <div>
+                  <h4 className="text-sm font-black uppercase text-white font-montserrat">
+                    Verified PDF Ready
+                  </h4>
+                  <p className="text-[11px] text-emerald-400 font-mono">
+                    {activeDownloadModal.filename} • {activeDownloadModal.sizeKb}
+                  </p>
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={closeActiveDownloadModal}
+                className="p-1.5 rounded-full hover:bg-zinc-900 border border-zinc-800 text-slate-400 hover:text-white transition"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            <div className="p-6 space-y-4">
+              <div className="p-4 rounded-xl bg-black/70 border border-zinc-800 space-y-1">
+                <div className="text-xs font-bold text-white font-montserrat">
+                  {activeDownloadModal.product.name}
+                </div>
+                <div className="text-[11px] text-slate-400">
+                  7-Page Institutional PDF Package • {activeDownloadModal.product.sku}
+                </div>
+              </div>
+
+              <p className="text-xs text-slate-300 leading-relaxed">
+                Your download has started automatically. If Pi Browser does not open the file sheet automatically, tap either verified button below to save or open the PDF directly.
+              </p>
+
+              <div className="flex flex-col sm:flex-row gap-3 pt-1">
+                <a
+                  href={activeDownloadModal.attachmentUrl}
+                  download={activeDownloadModal.filename}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="flex-1 py-3 px-4 bg-emerald-600 hover:bg-emerald-500 text-white font-black text-xs rounded-xl flex items-center justify-center gap-2 uppercase font-montserrat transition"
+                >
+                  <Download className="w-4 h-4" />
+                  <span>Save PDF File</span>
+                </a>
+                <a
+                  href={activeDownloadModal.inlineUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="flex-1 py-3 px-4 bg-[#FFD700] hover:bg-yellow-400 text-[#0B132B] font-black text-xs rounded-xl flex items-center justify-center gap-2 uppercase font-montserrat transition"
+                >
+                  <ExternalLink className="w-4 h-4" />
+                  <span>Open PDF Directly</span>
+                </a>
+              </div>
+            </div>
           </div>
         </div>
       )}

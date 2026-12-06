@@ -423,10 +423,12 @@ test('every catalog product maps to a real valid multi-page PDF in public/downlo
     assert.ok(prod.downloadUrl.startsWith('/downloads/') && prod.downloadUrl.endsWith('.pdf'));
     const fullPath = path.resolve(process.cwd(), 'public', 'downloads', path.basename(prod.downloadUrl));
     assert.equal(fs.existsSync(fullPath), true, `Missing PDF for ${prod.id}`);
-    const content = fs.readFileSync(fullPath, 'latin1');
+    const buf = fs.readFileSync(fullPath);
+    assert.ok(buf.length > 20 * 1024, `Expected > 20KB PDF for ${prod.id}, got ${buf.length} bytes`);
+    const content = buf.toString('latin1');
     assert.ok(content.startsWith('%PDF-1.4'), `Invalid PDF header for ${prod.id}`);
     const pageMatches = content.match(/\/Type\s*\/Page\b/g) || [];
-    assert.ok(pageMatches.length >= 3, `Expected >= 3 pages for ${prod.id}, got ${pageMatches.length}`);
+    assert.ok(pageMatches.length >= 5, `Expected >= 5 pages for ${prod.id}, got ${pageMatches.length}`);
   }
 });
 

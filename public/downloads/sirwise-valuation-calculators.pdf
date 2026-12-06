@@ -1,544 +1,443 @@
 %PDF-1.4
 %‚„œ”
 1 0 obj
-<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>
+<< /Type /Catalog /Pages 2 0 R >>
 endobj
 2 0 obj
-<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold >>
+<< /Type /Pages /Kids [ 5 0 R 7 0 R 9 0 R 11 0 R 13 0 R 15 0 R 17 0 R ] /Count 7 >>
 endobj
 3 0 obj
-<< /Length 2434 >>
-stream
-0.043 0.075 0.169 rg
-0 712 612 80 re f
-1.0 0.843 0.0 rg
-0 708 612 4 re f
-BT
-/F2 13 Tf
-1.0 0.843 0.0 rg
-42 758 Td
-(SIRWISE GLOBAL DIGITAL KNOWLEDGE HUB) Tj
-ET
-BT
-/F1 10 Tf
-0.92 0.94 0.98 rg
-42 738 Td
-(Professional Valuation Calculators Package  |  SKU-SIR-VAL-CALC) Tj
-ET
-BT
-/F1 8.5 Tf
-0.75 0.80 0.88 rg
-42 722 Td
-(Licensed Digital Edition  |  Charter RC BN3583778  |  Page 1 of 4) Tj
-ET
-BT
-/F2 11.5 Tf
-0.043 0.075 0.169 rg
-42 678 Td
-(1. Institutional Valuation Methodology Overview) Tj
-ET
-0.85 0.68 0.0 rg
-42 672 528 1 re f
-BT
-/F1 9.8 Tf
-0.14 0.16 0.22 rg
-42 657 Td
-(The SIRWISE Professional Valuation Calculators Package delivers audited mathematical) Tj
-ET
-BT
-/F1 9.8 Tf
-0.14 0.16 0.22 rg
-42 643.5 Td
-(models for Discounted Cash Flow \(DCF\), Net Present Value \(NPV\), Internal Rate of) Tj
-ET
-BT
-/F1 9.8 Tf
-0.14 0.16 0.22 rg
-42 630 Td
-(Return \(IRR\), Weighted Average Cost of Capital \(WACC\), and Equity Dilution.) Tj
-ET
-BT
-/F1 9.8 Tf
-0.14 0.16 0.22 rg
-42 612.5 Td
-(- Triangulation Rule: Never rely on a single valuation method. Cross-check) Tj
-ET
-BT
-/F1 9.8 Tf
-0.14 0.16 0.22 rg
-52 599 Td
-(intrinsic DCF value against public trading comparables and precedent M&A) Tj
-ET
-BT
-/F1 9.8 Tf
-0.14 0.16 0.22 rg
-52 585.5 Td
-(multiples.) Tj
-ET
-BT
-/F1 9.8 Tf
-0.14 0.16 0.22 rg
-42 568 Td
-(- Precision Principle: Express every key assumption \(revenue growth, EBIT margin,) Tj
-ET
-BT
-/F1 9.8 Tf
-0.14 0.16 0.22 rg
-52 554.5 Td
-(reinvestment rate, discount rate\) as an explicit driver cell.) Tj
-ET
-BT
-/F2 11.5 Tf
-0.043 0.075 0.169 rg
-42 529 Td
-(2. Discounted Cash Flow \(DCF\) & Free Cash Flow Formula) Tj
-ET
-0.85 0.68 0.0 rg
-42 523 528 1 re f
-BT
-/F1 9.8 Tf
-0.14 0.16 0.22 rg
-42 508 Td
-(- Unlevered Free Cash Flow \(UFCF\) = EBIT * \(1 - Tax Rate\) + Depreciation &) Tj
-ET
-BT
-/F1 9.8 Tf
-0.14 0.16 0.22 rg
-52 494.5 Td
-(Amortization - CapEx - Change in Net Working Capital.) Tj
-ET
-BT
-/F1 9.8 Tf
-0.14 0.16 0.22 rg
-42 477 Td
-(- Present Value Factor = 1 / \(1 + WACC\)^t for each forecast year t = 1..5 \(or) Tj
-ET
-BT
-/F1 9.8 Tf
-0.14 0.16 0.22 rg
-52 463.5 Td
-(1..10\).) Tj
-ET
-BT
-/F1 9.8 Tf
-0.14 0.16 0.22 rg
-42 446 Td
-(- Enterprise Value = Sum of Discounted UFCF + Discounted Terminal Value.) Tj
-ET
-0.82 0.85 0.90 rg
-42 52 528 0.75 re f
-BT
-/F1 8 Tf
-0.38 0.42 0.50 rg
-42 36 Td
-(SIRWISE Hub \(https://sirwise.vercel.app\)  |  Charter RC BN3583778  |  Support WhatsApp: +2348033584736) Tj
-ET
-BT
-/F2 8 Tf
-0.043 0.075 0.169 rg
-512 36 Td
-(Page 1 / 4) Tj
-ET
-endstream
+<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>
 endobj
 4 0 obj
-<< /Type /Page /Parent 11 0 R /MediaBox [0 0 612 792] /Resources << /Font << /F1 1 0 R /F2 2 0 R >> >> /Contents 3 0 R >>
+<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold >>
 endobj
 5 0 obj
-<< /Length 2456 >>
-stream
-0.043 0.075 0.169 rg
-0 712 612 80 re f
-1.0 0.843 0.0 rg
-0 708 612 4 re f
-BT
-/F2 13 Tf
-1.0 0.843 0.0 rg
-42 758 Td
-(SIRWISE GLOBAL DIGITAL KNOWLEDGE HUB) Tj
-ET
-BT
-/F1 10 Tf
-0.92 0.94 0.98 rg
-42 738 Td
-(Professional Valuation Calculators Package  |  SKU-SIR-VAL-CALC) Tj
-ET
-BT
-/F1 8.5 Tf
-0.75 0.80 0.88 rg
-42 722 Td
-(Licensed Digital Edition  |  Charter RC BN3583778  |  Page 2 of 4) Tj
-ET
-BT
-/F2 11.5 Tf
-0.043 0.075 0.169 rg
-42 678 Td
-(3. WACC & Terminal Value Sensitivity Engineering) Tj
-ET
-0.85 0.68 0.0 rg
-42 672 528 1 re f
-BT
-/F1 9.8 Tf
-0.14 0.16 0.22 rg
-42 657 Td
-(Small shifts in discount rates or perpetual growth drive over 60% of total enterprise) Tj
-ET
-BT
-/F1 9.8 Tf
-0.14 0.16 0.22 rg
-42 643.5 Td
-(value in DCF models. Always inspect both Terminal Value methods:) Tj
-ET
-BT
-/F1 9.8 Tf
-0.14 0.16 0.22 rg
-42 626 Td
-(- WACC Formula: \(E / \(D+E\)\) * Cost of Equity + \(D / \(D+E\)\) * Cost of Debt * \(1 -) Tj
-ET
-BT
-/F1 9.8 Tf
-0.14 0.16 0.22 rg
-52 612.5 Td
-(Tax Rate\).) Tj
-ET
-BT
-/F1 9.8 Tf
-0.14 0.16 0.22 rg
-42 595 Td
-(- Cost of Equity \(CAPM\): Risk-Free Rate + Beta * Equity Risk Premium +) Tj
-ET
-BT
-/F1 9.8 Tf
-0.14 0.16 0.22 rg
-52 581.5 Td
-(Country/Size Risk Adjustment.) Tj
-ET
-BT
-/F1 9.8 Tf
-0.14 0.16 0.22 rg
-42 564 Td
-(- Gordon Growth Terminal Value: UFCF_n * \(1 + g\) / \(WACC - g\), where perpetual) Tj
-ET
-BT
-/F1 9.8 Tf
-0.14 0.16 0.22 rg
-52 550.5 Td
-(growth g never exceeds long-run nominal GDP growth \(typically 2.0%-3.5%\).) Tj
-ET
-BT
-/F1 9.8 Tf
-0.14 0.16 0.22 rg
-42 533 Td
-(- Exit Multiple Cross-Check: Terminal EBITDA * Conservative Sector EV/EBITDA) Tj
-ET
-BT
-/F1 9.8 Tf
-0.14 0.16 0.22 rg
-52 519.5 Td
-(Multiple.) Tj
-ET
-BT
-/F2 11.5 Tf
-0.043 0.075 0.169 rg
-42 494 Td
-(4. NPV, IRR & Capital Budgeting Decision Rules) Tj
-ET
-0.85 0.68 0.0 rg
-42 488 528 1 re f
-BT
-/F1 9.8 Tf
-0.14 0.16 0.22 rg
-42 473 Td
-(- Accept capital projects when NPV > 0 and IRR exceeds the corporate hurdle rate) Tj
-ET
-BT
-/F1 9.8 Tf
-0.14 0.16 0.22 rg
-52 459.5 Td
-(\(WACC + execution risk buffer\).) Tj
-ET
-BT
-/F1 9.8 Tf
-0.14 0.16 0.22 rg
-42 442 Td
-(- Inspect Payback Period and Profitability Index \(PV of Future Cash Flows /) Tj
-ET
-BT
-/F1 9.8 Tf
-0.14 0.16 0.22 rg
-52 428.5 Td
-(Initial Investment\) alongside IRR.) Tj
-ET
-0.82 0.85 0.90 rg
-42 52 528 0.75 re f
-BT
-/F1 8 Tf
-0.38 0.42 0.50 rg
-42 36 Td
-(SIRWISE Hub \(https://sirwise.vercel.app\)  |  Charter RC BN3583778  |  Support WhatsApp: +2348033584736) Tj
-ET
-BT
-/F2 8 Tf
-0.043 0.075 0.169 rg
-512 36 Td
-(Page 2 / 4) Tj
-ET
-endstream
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Resources << /Font << /F1 3 0 R /F2 4 0 R >> >> /Contents 6 0 R >>
 endobj
 6 0 obj
-<< /Type /Page /Parent 11 0 R /MediaBox [0 0 612 792] /Resources << /Font << /F1 1 0 R /F2 2 0 R >> >> /Contents 5 0 R >>
+<< /Length 4254 >>
+stream
+q
+0.043 0.075 0.169 rg
+36 732 540 44 re f
+1.0 0.843 0.0 rg
+36 729 540 3 re f
+Q
+BT
+1.0 0.843 0.0 rg
+/F2 11 Tf 48 758 Td (SIRWISE GLOBAL DIGITAL KNOWLEDGE HUB  |  SKU-SIR-VAL-CALC) Tj
+1 1 1 rg
+/F1 9 Tf 0 -14 Td (Professional Valuation Calculators Package  -  Section 1: Institutional Corporate Valuation Methodology) Tj
+ET
+q 0.82 0.85 0.90 RG 0.7 w 36 62 540 658 re S Q
+BT 0.043 0.075 0.169 rg /F2 14.2 Tf 48 696 Td (Institutional Corporate Valuation Methodology) Tj ET
+BT 0.35 0.40 0.48 rg /F1 9.5 Tf 48 678 Td (Complete Specifications for DCF, WACC, NPV, IRR, and Multi-Round Dilution Calculators) Tj ET
+q 0.85 0.68 0.0 RG 1.2 w 48 669 m 564 669 l S Q
+BT 0.07 0.15 0.32 rg /F2 11 Tf 48 651 Td (1. Triangulating Defensible Enterprise Value) Tj ET
+BT 0.14 0.16 0.20 rg /F1 9.3 Tf 52 637 Td (Rigorous valuation protects founders from unnecessary dilution and protects) Tj ET
+BT 0.14 0.16 0.20 rg /F1 9.3 Tf 52 624.5 Td (investors from overpaying for speculative projections. Institutional finance teams) Tj ET
+BT 0.14 0.16 0.20 rg /F1 9.3 Tf 52 612 Td (combine intrinsic Discounted Cash Flow \(DCF\) cash-flow modeling with public trading) Tj ET
+BT 0.14 0.16 0.20 rg /F1 9.3 Tf 52 599.5 Td (multiples and precedent M&A benchmarks.) Tj ET
+BT 0.14 0.16 0.20 rg /F1 9.3 Tf 52 583 Td (This package supplies exact mathematical formulas, discount rate sensitivities,) Tj ET
+BT 0.14 0.16 0.20 rg /F1 9.3 Tf 52 570.5 Td (capital budgeting hurdles, and startup cap-table equations.) Tj ET
+BT 0.12 0.18 0.25 rg /F1 9.0 Tf 60 554 Td (- Calculator 1: Unlevered Free Cash Flow \(UFCF\) & 5-Year/10-Year DCF Engine) Tj ET
+BT 0.12 0.18 0.25 rg /F1 9.0 Tf 60 542 Td (- Calculator 2: WACC & CAPM Cost of Capital Sensitivity Grid) Tj ET
+BT 0.12 0.18 0.25 rg /F1 9.0 Tf 60 530 Td (- Calculator 3: Capital Project Hurdle Metrics \(NPV, IRR, Profitability Index,) Tj ET
+BT 0.12 0.18 0.25 rg /F1 9.0 Tf 60 518 Td (ROIC\)) Tj ET
+BT 0.12 0.18 0.25 rg /F1 9.0 Tf 60 506 Td (- Calculator 4: SAFE, Convertible Note, ESOP & Priced Equity Dilution Math) Tj ET
+BT 0.07 0.15 0.32 rg /F2 11 Tf 48 483 Td (2. Operational Control Points & Practical Application \(SKU-SIR-VAL-CALC\)) Tj ET
+BT 0.14 0.16 0.20 rg /F1 9.3 Tf 52 469 Td (To translate Institutional Corporate Valuation Methodology into measurable) Tj ET
+BT 0.14 0.16 0.20 rg /F1 9.3 Tf 52 456.5 Td (commercial performance inside your organization, establish weekly accountability) Tj ET
+BT 0.14 0.16 0.20 rg /F1 9.3 Tf 52 444 Td (reviews pairing quantitative metrics with documented owner sign-offs. Never leave) Tj ET
+BT 0.14 0.16 0.20 rg /F1 9.3 Tf 52 431.5 Td (strategic assumptions unmeasured across fiscal quarters.) Tj ET
+BT 0.14 0.16 0.20 rg /F1 9.3 Tf 52 415 Td (Cross-reference every update against SIRWISE executive governance standards under) Tj ET
+BT 0.14 0.16 0.20 rg /F1 9.3 Tf 52 402.5 Td (charter RC BN3583778 so financial ledgers, team responsibilities, and compliance) Tj ET
+BT 0.14 0.16 0.20 rg /F1 9.3 Tf 52 390 Td (evidence stay aligned as transaction volume grows.) Tj ET
+BT 0.12 0.18 0.25 rg /F1 9.0 Tf 60 373.5 Td (- Control A: Document baseline measurement prior to rolling out Section 1) Tj ET
+BT 0.12 0.18 0.25 rg /F1 9.0 Tf 60 361.5 Td (changes) Tj ET
+BT 0.12 0.18 0.25 rg /F1 9.0 Tf 60 349.5 Td (- Control B: Assign a single named operator with clear weekly variance) Tj ET
+BT 0.12 0.18 0.25 rg /F1 9.0 Tf 60 337.5 Td (thresholds) Tj ET
+BT 0.12 0.18 0.25 rg /F1 9.0 Tf 60 325.5 Td (- Control C: Archive verified outcomes and supporting calculations in your) Tj ET
+BT 0.12 0.18 0.25 rg /F1 9.0 Tf 60 313.5 Td (executive repository) Tj ET
+q 0.96 0.97 0.99 rg 48 74 516 42 re f Q
+q 0.043 0.075 0.169 RG 0.6 w 48 74 516 42 re S Q
+BT 0.043 0.075 0.169 rg /F2 8.5 Tf 56 102 Td (EXECUTIVE VERIFICATION & IMPLEMENTATION NOTE) Tj ET
+BT 0.20 0.24 0.30 rg /F1 8.2 Tf 56 90 Td (Always triangulate valuation ranges using both DCF intrinsic value and conservative) Tj ET
+BT 0.20 0.24 0.30 rg /F1 8.2 Tf 56 80 Td (sector multiples.) Tj ET
+q 0.80 0.82 0.86 RG 0.6 w 36 52 m 576 52 l S Q
+BT 0.32 0.36 0.42 rg /F1 7.8 Tf 40 38 Td (SIRWISE Charter RC BN3583778 | Proprietor: Ifiok Enyiema | WhatsApp: +2348033584736 | goyedagosmessenterprise@gmail.com) Tj ET
+BT 0.043 0.075 0.169 rg /F2 8 Tf 500 38 Td (Page 1 of 7) Tj ET
+endstream
 endobj
 7 0 obj
-<< /Length 2205 >>
-stream
-0.043 0.075 0.169 rg
-0 712 612 80 re f
-1.0 0.843 0.0 rg
-0 708 612 4 re f
-BT
-/F2 13 Tf
-1.0 0.843 0.0 rg
-42 758 Td
-(SIRWISE GLOBAL DIGITAL KNOWLEDGE HUB) Tj
-ET
-BT
-/F1 10 Tf
-0.92 0.94 0.98 rg
-42 738 Td
-(Professional Valuation Calculators Package  |  SKU-SIR-VAL-CALC) Tj
-ET
-BT
-/F1 8.5 Tf
-0.75 0.80 0.88 rg
-42 722 Td
-(Licensed Digital Edition  |  Charter RC BN3583778  |  Page 3 of 4) Tj
-ET
-BT
-/F2 11.5 Tf
-0.043 0.075 0.169 rg
-42 678 Td
-(5. Equity Dilution & Cap-Table Modeling Mechanics) Tj
-ET
-0.85 0.68 0.0 rg
-42 672 528 1 re f
-BT
-/F1 9.8 Tf
-0.14 0.16 0.22 rg
-42 657 Td
-(Founders frequently underestimate cumulative dilution across Pre-Seed, Seed, and) Tj
-ET
-BT
-/F1 9.8 Tf
-0.14 0.16 0.22 rg
-42 643.5 Td
-(Series A financings alongside employee option pool refreshes.) Tj
-ET
-BT
-/F1 9.8 Tf
-0.14 0.16 0.22 rg
-42 626 Td
-(- Post-Money Valuation = Pre-Money Valuation + New Investment Capital.) Tj
-ET
-BT
-/F1 9.8 Tf
-0.14 0.16 0.22 rg
-42 608.5 Td
-(- Investor Ownership % = New Investment Capital / Post-Money Valuation.) Tj
-ET
-BT
-/F1 9.8 Tf
-0.14 0.16 0.22 rg
-42 591 Td
-(- Option Pool Shuffle: Account for 10%-15% unallocated ESOP expansion inside the) Tj
-ET
-BT
-/F1 9.8 Tf
-0.14 0.16 0.22 rg
-52 577.5 Td
-(Pre-Money share price before computing Series A pricing.) Tj
-ET
-BT
-/F2 11.5 Tf
-0.043 0.075 0.169 rg
-42 552 Td
-(6. Sensitivity Matrix & Monte Carlo Sanity Checks) Tj
-ET
-0.85 0.68 0.0 rg
-42 546 528 1 re f
-BT
-/F1 9.8 Tf
-0.14 0.16 0.22 rg
-42 531 Td
-(- Build a 5x5 Two-Way Data Table crossing WACC \(+/- 1.5%\) against Terminal Growth) Tj
-ET
-BT
-/F1 9.8 Tf
-0.14 0.16 0.22 rg
-52 517.5 Td
-(\(+/- 0.75%\) to define a defensible valuation range rather than a brittle point) Tj
-ET
-BT
-/F1 9.8 Tf
-0.14 0.16 0.22 rg
-52 504 Td
-(estimate.) Tj
-ET
-BT
-/F1 9.8 Tf
-0.14 0.16 0.22 rg
-42 486.5 Td
-(- Bridge Enterprise Value to Equity Value: Equity Value = Enterprise Value + Cash) Tj
-ET
-BT
-/F1 9.8 Tf
-0.14 0.16 0.22 rg
-52 473 Td
-(& Equivalents - Total Debt - Minority Interest.) Tj
-ET
-0.82 0.85 0.90 rg
-42 52 528 0.75 re f
-BT
-/F1 8 Tf
-0.38 0.42 0.50 rg
-42 36 Td
-(SIRWISE Hub \(https://sirwise.vercel.app\)  |  Charter RC BN3583778  |  Support WhatsApp: +2348033584736) Tj
-ET
-BT
-/F2 8 Tf
-0.043 0.075 0.169 rg
-512 36 Td
-(Page 3 / 4) Tj
-ET
-endstream
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Resources << /Font << /F1 3 0 R /F2 4 0 R >> >> /Contents 8 0 R >>
 endobj
 8 0 obj
-<< /Type /Page /Parent 11 0 R /MediaBox [0 0 612 792] /Resources << /Font << /F1 1 0 R /F2 2 0 R >> >> /Contents 7 0 R >>
-endobj
-9 0 obj
-<< /Length 1731 >>
+<< /Length 4223 >>
 stream
+q
 0.043 0.075 0.169 rg
-0 712 612 80 re f
+36 732 540 44 re f
 1.0 0.843 0.0 rg
-0 708 612 4 re f
+36 729 540 3 re f
+Q
 BT
-/F2 13 Tf
 1.0 0.843 0.0 rg
-42 758 Td
-(SIRWISE GLOBAL DIGITAL KNOWLEDGE HUB) Tj
+/F2 11 Tf 48 758 Td (SIRWISE GLOBAL DIGITAL KNOWLEDGE HUB  |  SKU-SIR-VAL-CALC) Tj
+1 1 1 rg
+/F1 9 Tf 0 -14 Td (Professional Valuation Calculators Package  -  Section 2: Calculator 1: Unlevered Free Cash Flow & DCF Engine) Tj
 ET
-BT
-/F1 10 Tf
-0.92 0.94 0.98 rg
-42 738 Td
-(Professional Valuation Calculators Package  |  SKU-SIR-VAL-CALC) Tj
-ET
-BT
-/F1 8.5 Tf
-0.75 0.80 0.88 rg
-42 722 Td
-(Licensed Digital Edition  |  Charter RC BN3583778  |  Page 4 of 4) Tj
-ET
-BT
-/F2 11.5 Tf
-0.043 0.075 0.169 rg
-42 678 Td
-(7. Model Audit Checklist Before Board/Investor Presentation) Tj
-ET
-0.85 0.68 0.0 rg
-42 672 528 1 re f
-BT
-/F1 9.8 Tf
-0.14 0.16 0.22 rg
-42 657 Td
-(- Confirm Balance Sheet balances \(Assets - Liabilities - Equity = 0.00\) across) Tj
-ET
-BT
-/F1 9.8 Tf
-0.14 0.16 0.22 rg
-52 643.5 Td
-(every projected period.) Tj
-ET
-BT
-/F1 9.8 Tf
-0.14 0.16 0.22 rg
-42 626 Td
-(- Verify no hardcoded override numbers remain buried inside formula ranges.) Tj
-ET
-BT
-/F1 9.8 Tf
-0.14 0.16 0.22 rg
-42 608.5 Td
-(- Check units consistency \(all figures clearly labeled in thousands or millions\).) Tj
-ET
-BT
-/F2 11.5 Tf
-0.043 0.075 0.169 rg
-42 583 Td
-(8. Licensed Package Verification & Support) Tj
-ET
-0.85 0.68 0.0 rg
-42 577 528 1 re f
-BT
-/F1 9.8 Tf
-0.14 0.16 0.22 rg
-42 562 Td
-(Issued to verified SIRWISE Hub buyers under Charter License RC BN3583778.) Tj
-ET
-BT
-/F1 9.8 Tf
-0.14 0.16 0.22 rg
-42 544.5 Td
-(- Official Hub: https://sirwise.vercel.app) Tj
-ET
-BT
-/F1 9.8 Tf
-0.14 0.16 0.22 rg
-42 527 Td
-(- Direct WhatsApp Support: +2348033584736 \(https://wa.me/2348033584736\)) Tj
-ET
-0.82 0.85 0.90 rg
-42 52 528 0.75 re f
-BT
-/F1 8 Tf
-0.38 0.42 0.50 rg
-42 36 Td
-(SIRWISE Hub \(https://sirwise.vercel.app\)  |  Charter RC BN3583778  |  Support WhatsApp: +2348033584736) Tj
-ET
-BT
-/F2 8 Tf
-0.043 0.075 0.169 rg
-512 36 Td
-(Page 4 / 4) Tj
-ET
+q 0.82 0.85 0.90 RG 0.7 w 36 62 540 658 re S Q
+BT 0.043 0.075 0.169 rg /F2 14.2 Tf 48 696 Td (Calculator 1: Unlevered Free Cash Flow & DCF Engine) Tj ET
+BT 0.35 0.40 0.48 rg /F1 9.5 Tf 48 678 Td (Step-by-Step Cash Flow Projections, Discounting, and Terminal Value Formulas) Tj ET
+q 0.85 0.68 0.0 RG 1.2 w 48 669 m 564 669 l S Q
+BT 0.07 0.15 0.32 rg /F2 11 Tf 48 651 Td (1. UFCF Derivation & Enterprise Value Bridge) Tj ET
+BT 0.14 0.16 0.20 rg /F1 9.3 Tf 52 637 Td (Compute Unlevered Free Cash Flow independent of capital structure: NOPAT = EBIT * \(1) Tj ET
+BT 0.14 0.16 0.20 rg /F1 9.3 Tf 52 624.5 Td (- Effective Tax Rate\). Then UFCF = NOPAT + D&A - CapEx - Increase in Net Working) Tj ET
+BT 0.14 0.16 0.20 rg /F1 9.3 Tf 52 612 Td (Capital \(Delta NWC\).) Tj ET
+BT 0.14 0.16 0.20 rg /F1 9.3 Tf 52 595.5 Td (Discount each forecast year by \(1 + WACC\)^n and compute Terminal Value using both) Tj ET
+BT 0.14 0.16 0.20 rg /F1 9.3 Tf 52 583 Td (Perpetuity Growth and Exit Multiple cross-checks.) Tj ET
+BT 0.12 0.18 0.25 rg /F1 9.0 Tf 60 566.5 Td (- Perpetuity Terminal Value = UFCF_final * \(1 + g\) / \(WACC - g\) [typical g:) Tj ET
+BT 0.12 0.18 0.25 rg /F1 9.0 Tf 60 554.5 Td (2.0%-3.5%]) Tj ET
+BT 0.12 0.18 0.25 rg /F1 9.0 Tf 60 542.5 Td (- Exit Multiple Terminal Value = EBITDA_final * Conservative Sector EV/EBITDA) Tj ET
+BT 0.12 0.18 0.25 rg /F1 9.0 Tf 60 530.5 Td (- Enterprise Value \(EV\) = Sum\(PV of Forecast UFCF\) + PV\(Terminal Value\)) Tj ET
+BT 0.12 0.18 0.25 rg /F1 9.0 Tf 60 518.5 Td (- Implied Equity Value = EV + Cash & Marketable Securities - Total Debt -) Tj ET
+BT 0.12 0.18 0.25 rg /F1 9.0 Tf 60 506.5 Td (Minority Interest) Tj ET
+BT 0.07 0.15 0.32 rg /F2 11 Tf 48 483.5 Td (2. Operational Control Points & Practical Application \(SKU-SIR-VAL-CALC\)) Tj ET
+BT 0.14 0.16 0.20 rg /F1 9.3 Tf 52 469.5 Td (To translate Calculator 1: Unlevered Free Cash Flow & DCF Engine into measurable) Tj ET
+BT 0.14 0.16 0.20 rg /F1 9.3 Tf 52 457 Td (commercial performance inside your organization, establish weekly accountability) Tj ET
+BT 0.14 0.16 0.20 rg /F1 9.3 Tf 52 444.5 Td (reviews pairing quantitative metrics with documented owner sign-offs. Never leave) Tj ET
+BT 0.14 0.16 0.20 rg /F1 9.3 Tf 52 432 Td (strategic assumptions unmeasured across fiscal quarters.) Tj ET
+BT 0.14 0.16 0.20 rg /F1 9.3 Tf 52 415.5 Td (Cross-reference every update against SIRWISE executive governance standards under) Tj ET
+BT 0.14 0.16 0.20 rg /F1 9.3 Tf 52 403 Td (charter RC BN3583778 so financial ledgers, team responsibilities, and compliance) Tj ET
+BT 0.14 0.16 0.20 rg /F1 9.3 Tf 52 390.5 Td (evidence stay aligned as transaction volume grows.) Tj ET
+BT 0.12 0.18 0.25 rg /F1 9.0 Tf 60 374 Td (- Control A: Document baseline measurement prior to rolling out Section 2) Tj ET
+BT 0.12 0.18 0.25 rg /F1 9.0 Tf 60 362 Td (changes) Tj ET
+BT 0.12 0.18 0.25 rg /F1 9.0 Tf 60 350 Td (- Control B: Assign a single named operator with clear weekly variance) Tj ET
+BT 0.12 0.18 0.25 rg /F1 9.0 Tf 60 338 Td (thresholds) Tj ET
+BT 0.12 0.18 0.25 rg /F1 9.0 Tf 60 326 Td (- Control C: Archive verified outcomes and supporting calculations in your) Tj ET
+BT 0.12 0.18 0.25 rg /F1 9.0 Tf 60 314 Td (executive repository) Tj ET
+q 0.96 0.97 0.99 rg 48 74 516 42 re f Q
+q 0.043 0.075 0.169 RG 0.6 w 48 74 516 42 re S Q
+BT 0.043 0.075 0.169 rg /F2 8.5 Tf 56 102 Td (EXECUTIVE VERIFICATION & IMPLEMENTATION NOTE) Tj ET
+BT 0.20 0.24 0.30 rg /F1 8.2 Tf 56 90 Td (Verify that Terminal Value represents a realistic share \(<75%\) of total EV; adjust) Tj ET
+BT 0.20 0.24 0.30 rg /F1 8.2 Tf 56 80 Td (explicit forecast horizon if needed.) Tj ET
+q 0.80 0.82 0.86 RG 0.6 w 36 52 m 576 52 l S Q
+BT 0.32 0.36 0.42 rg /F1 7.8 Tf 40 38 Td (SIRWISE Charter RC BN3583778 | Proprietor: Ifiok Enyiema | WhatsApp: +2348033584736 | goyedagosmessenterprise@gmail.com) Tj ET
+BT 0.043 0.075 0.169 rg /F2 8 Tf 500 38 Td (Page 2 of 7) Tj ET
 endstream
 endobj
+9 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Resources << /Font << /F1 3 0 R /F2 4 0 R >> >> /Contents 10 0 R >>
+endobj
 10 0 obj
-<< /Type /Page /Parent 11 0 R /MediaBox [0 0 612 792] /Resources << /Font << /F1 1 0 R /F2 2 0 R >> >> /Contents 9 0 R >>
+<< /Length 3925 >>
+stream
+q
+0.043 0.075 0.169 rg
+36 732 540 44 re f
+1.0 0.843 0.0 rg
+36 729 540 3 re f
+Q
+BT
+1.0 0.843 0.0 rg
+/F2 11 Tf 48 758 Td (SIRWISE GLOBAL DIGITAL KNOWLEDGE HUB  |  SKU-SIR-VAL-CALC) Tj
+1 1 1 rg
+/F1 9 Tf 0 -14 Td (Professional Valuation Calculators Package  -  Section 3: Calculator 2: WACC & CAPM Cost of Capital Grid) Tj
+ET
+q 0.82 0.85 0.90 RG 0.7 w 36 62 540 658 re S Q
+BT 0.043 0.075 0.169 rg /F2 14.2 Tf 48 696 Td (Calculator 2: WACC & CAPM Cost of Capital Grid) Tj ET
+BT 0.35 0.40 0.48 rg /F1 9.5 Tf 48 678 Td (Calibrating Risk-Adjusted Equity and Debt Hurdle Rates) Tj ET
+q 0.85 0.68 0.0 RG 1.2 w 48 669 m 564 669 l S Q
+BT 0.07 0.15 0.32 rg /F2 11 Tf 48 651 Td (1. CAPM Cost of Equity & After-Tax Debt Math) Tj ET
+BT 0.14 0.16 0.20 rg /F1 9.3 Tf 52 637 Td (Calculate Cost of Equity via Capital Asset Pricing Model: Ke = Rf + Beta_relevered *) Tj ET
+BT 0.14 0.16 0.20 rg /F1 9.3 Tf 52 624.5 Td (Equity Risk Premium + Country/Size Risk Premium. Here Rf equals the benchmark) Tj ET
+BT 0.14 0.16 0.20 rg /F1 9.3 Tf 52 612 Td (10-year sovereign bond yield and ERP typically ranges from 4.5% to 6.0%.) Tj ET
+BT 0.14 0.16 0.20 rg /F1 9.3 Tf 52 595.5 Td (Compute After-Tax Cost of Debt: Kd_after = Pre-Tax Borrowing Rate * \(1 - Marginal) Tj ET
+BT 0.14 0.16 0.20 rg /F1 9.3 Tf 52 583 Td (Corporate Tax Rate\).) Tj ET
+BT 0.12 0.18 0.25 rg /F1 9.0 Tf 60 566.5 Td (- WACC = \(Equity / Total Capital\) * Ke + \(Debt / Total Capital\) * Kd_after) Tj ET
+BT 0.12 0.18 0.25 rg /F1 9.0 Tf 60 554.5 Td (- Relevered Beta = Unlevered Beta * \(1 + \(1 - Tax Rate\) * \(Debt / Equity\)\)) Tj ET
+BT 0.12 0.18 0.25 rg /F1 9.0 Tf 60 542.5 Td (- Two-Way Sensitivity Matrix: Test WACC +/- 1.5% vs Terminal Growth g +/- 0.5%) Tj ET
+BT 0.07 0.15 0.32 rg /F2 11 Tf 48 519.5 Td (2. Operational Control Points & Practical Application \(SKU-SIR-VAL-CALC\)) Tj ET
+BT 0.14 0.16 0.20 rg /F1 9.3 Tf 52 505.5 Td (To translate Calculator 2: WACC & CAPM Cost of Capital Grid into measurable) Tj ET
+BT 0.14 0.16 0.20 rg /F1 9.3 Tf 52 493 Td (commercial performance inside your organization, establish weekly accountability) Tj ET
+BT 0.14 0.16 0.20 rg /F1 9.3 Tf 52 480.5 Td (reviews pairing quantitative metrics with documented owner sign-offs. Never leave) Tj ET
+BT 0.14 0.16 0.20 rg /F1 9.3 Tf 52 468 Td (strategic assumptions unmeasured across fiscal quarters.) Tj ET
+BT 0.14 0.16 0.20 rg /F1 9.3 Tf 52 451.5 Td (Cross-reference every update against SIRWISE executive governance standards under) Tj ET
+BT 0.14 0.16 0.20 rg /F1 9.3 Tf 52 439 Td (charter RC BN3583778 so financial ledgers, team responsibilities, and compliance) Tj ET
+BT 0.14 0.16 0.20 rg /F1 9.3 Tf 52 426.5 Td (evidence stay aligned as transaction volume grows.) Tj ET
+BT 0.12 0.18 0.25 rg /F1 9.0 Tf 60 410 Td (- Control A: Document baseline measurement prior to rolling out Section 3) Tj ET
+BT 0.12 0.18 0.25 rg /F1 9.0 Tf 60 398 Td (changes) Tj ET
+BT 0.12 0.18 0.25 rg /F1 9.0 Tf 60 386 Td (- Control B: Assign a single named operator with clear weekly variance) Tj ET
+BT 0.12 0.18 0.25 rg /F1 9.0 Tf 60 374 Td (thresholds) Tj ET
+BT 0.12 0.18 0.25 rg /F1 9.0 Tf 60 362 Td (- Control C: Archive verified outcomes and supporting calculations in your) Tj ET
+BT 0.12 0.18 0.25 rg /F1 9.0 Tf 60 350 Td (executive repository) Tj ET
+q 0.96 0.97 0.99 rg 48 74 516 42 re f Q
+q 0.043 0.075 0.169 RG 0.6 w 48 74 516 42 re S Q
+BT 0.043 0.075 0.169 rg /F2 8.5 Tf 56 102 Td (EXECUTIVE VERIFICATION & IMPLEMENTATION NOTE) Tj ET
+BT 0.20 0.24 0.30 rg /F1 8.2 Tf 56 90 Td (Use market values \(not book historical cost\) for Equity and Debt weights inside your) Tj ET
+BT 0.20 0.24 0.30 rg /F1 8.2 Tf 56 80 Td (WACC formula.) Tj ET
+q 0.80 0.82 0.86 RG 0.6 w 36 52 m 576 52 l S Q
+BT 0.32 0.36 0.42 rg /F1 7.8 Tf 40 38 Td (SIRWISE Charter RC BN3583778 | Proprietor: Ifiok Enyiema | WhatsApp: +2348033584736 | goyedagosmessenterprise@gmail.com) Tj ET
+BT 0.043 0.075 0.169 rg /F2 8 Tf 500 38 Td (Page 3 of 7) Tj ET
+endstream
 endobj
 11 0 obj
-<< /Type /Pages /Kids [4 0 R 6 0 R 8 0 R 10 0 R] /Count 4 >>
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Resources << /Font << /F1 3 0 R /F2 4 0 R >> >> /Contents 12 0 R >>
 endobj
 12 0 obj
-<< /Type /Catalog /Pages 11 0 R >>
+<< /Length 4080 >>
+stream
+q
+0.043 0.075 0.169 rg
+36 732 540 44 re f
+1.0 0.843 0.0 rg
+36 729 540 3 re f
+Q
+BT
+1.0 0.843 0.0 rg
+/F2 11 Tf 48 758 Td (SIRWISE GLOBAL DIGITAL KNOWLEDGE HUB  |  SKU-SIR-VAL-CALC) Tj
+1 1 1 rg
+/F1 9 Tf 0 -14 Td (Professional Valuation Calculators Package  -  Section 4: Calculator 3: NPV, IRR, Payback & ROIC Metrics) Tj
+ET
+q 0.82 0.85 0.90 RG 0.7 w 36 62 540 658 re S Q
+BT 0.043 0.075 0.169 rg /F2 14.2 Tf 48 696 Td (Calculator 3: NPV, IRR, Payback & ROIC Metrics) Tj ET
+BT 0.35 0.40 0.48 rg /F1 9.5 Tf 48 678 Td (Quantitative Capital Budgeting Rules for Internal Investment Decisions) Tj ET
+q 0.85 0.68 0.0 RG 1.2 w 48 669 m 564 669 l S Q
+BT 0.07 0.15 0.32 rg /F2 11 Tf 48 651 Td (1. Value-Accretive Capital Allocation Criteria) Tj ET
+BT 0.14 0.16 0.20 rg /F1 9.3 Tf 52 637 Td (Authorize expansion projects or acquisitions only when Net Present Value \(NPV\) is) Tj ET
+BT 0.14 0.16 0.20 rg /F1 9.3 Tf 52 624.5 Td (strictly positive at the risk-adjusted hurdle rate and Internal Rate of Return \(IRR\)) Tj ET
+BT 0.14 0.16 0.20 rg /F1 9.3 Tf 52 612 Td (clears WACC by >= 300-500 bps.) Tj ET
+BT 0.14 0.16 0.20 rg /F1 9.3 Tf 52 595.5 Td (Monitor Return on Invested Capital \(ROIC = NOPAT / Invested Capital\) continuously;) Tj ET
+BT 0.14 0.16 0.20 rg /F1 9.3 Tf 52 583 Td (scaling unprofitable growth where ROIC < WACC destroys equity value.) Tj ET
+BT 0.12 0.18 0.25 rg /F1 9.0 Tf 60 566.5 Td (- NPV = Sum[ NetCashFlow_t / \(1 + r\)^t ] - Initial CapEx Outlay) Tj ET
+BT 0.12 0.18 0.25 rg /F1 9.0 Tf 60 554.5 Td (- Profitability Index \(PI\) = Present Value of Future Cash Flows / Initial Outlay) Tj ET
+BT 0.12 0.18 0.25 rg /F1 9.0 Tf 60 542.5 Td (\(Target > 1.0\)) Tj ET
+BT 0.12 0.18 0.25 rg /F1 9.0 Tf 60 530.5 Td (- Discounted Payback Period: Exact period where cumulative PV cash inflows reach) Tj ET
+BT 0.12 0.18 0.25 rg /F1 9.0 Tf 60 518.5 Td (zero) Tj ET
+BT 0.07 0.15 0.32 rg /F2 11 Tf 48 495.5 Td (2. Operational Control Points & Practical Application \(SKU-SIR-VAL-CALC\)) Tj ET
+BT 0.14 0.16 0.20 rg /F1 9.3 Tf 52 481.5 Td (To translate Calculator 3: NPV, IRR, Payback & ROIC Metrics into measurable) Tj ET
+BT 0.14 0.16 0.20 rg /F1 9.3 Tf 52 469 Td (commercial performance inside your organization, establish weekly accountability) Tj ET
+BT 0.14 0.16 0.20 rg /F1 9.3 Tf 52 456.5 Td (reviews pairing quantitative metrics with documented owner sign-offs. Never leave) Tj ET
+BT 0.14 0.16 0.20 rg /F1 9.3 Tf 52 444 Td (strategic assumptions unmeasured across fiscal quarters.) Tj ET
+BT 0.14 0.16 0.20 rg /F1 9.3 Tf 52 427.5 Td (Cross-reference every update against SIRWISE executive governance standards under) Tj ET
+BT 0.14 0.16 0.20 rg /F1 9.3 Tf 52 415 Td (charter RC BN3583778 so financial ledgers, team responsibilities, and compliance) Tj ET
+BT 0.14 0.16 0.20 rg /F1 9.3 Tf 52 402.5 Td (evidence stay aligned as transaction volume grows.) Tj ET
+BT 0.12 0.18 0.25 rg /F1 9.0 Tf 60 386 Td (- Control A: Document baseline measurement prior to rolling out Section 4) Tj ET
+BT 0.12 0.18 0.25 rg /F1 9.0 Tf 60 374 Td (changes) Tj ET
+BT 0.12 0.18 0.25 rg /F1 9.0 Tf 60 362 Td (- Control B: Assign a single named operator with clear weekly variance) Tj ET
+BT 0.12 0.18 0.25 rg /F1 9.0 Tf 60 350 Td (thresholds) Tj ET
+BT 0.12 0.18 0.25 rg /F1 9.0 Tf 60 338 Td (- Control C: Archive verified outcomes and supporting calculations in your) Tj ET
+BT 0.12 0.18 0.25 rg /F1 9.0 Tf 60 326 Td (executive repository) Tj ET
+q 0.96 0.97 0.99 rg 48 74 516 42 re f Q
+q 0.043 0.075 0.169 RG 0.6 w 48 74 516 42 re S Q
+BT 0.043 0.075 0.169 rg /F2 8.5 Tf 56 102 Td (EXECUTIVE VERIFICATION & IMPLEMENTATION NOTE) Tj ET
+BT 0.20 0.24 0.30 rg /F1 8.2 Tf 56 90 Td (Rank competing capital projects by Profitability Index when corporate investment) Tj ET
+BT 0.20 0.24 0.30 rg /F1 8.2 Tf 56 80 Td (budgets are constrained.) Tj ET
+q 0.80 0.82 0.86 RG 0.6 w 36 52 m 576 52 l S Q
+BT 0.32 0.36 0.42 rg /F1 7.8 Tf 40 38 Td (SIRWISE Charter RC BN3583778 | Proprietor: Ifiok Enyiema | WhatsApp: +2348033584736 | goyedagosmessenterprise@gmail.com) Tj ET
+BT 0.043 0.075 0.169 rg /F2 8 Tf 500 38 Td (Page 4 of 7) Tj ET
+endstream
+endobj
+13 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Resources << /Font << /F1 3 0 R /F2 4 0 R >> >> /Contents 14 0 R >>
+endobj
+14 0 obj
+<< /Length 4188 >>
+stream
+q
+0.043 0.075 0.169 rg
+36 732 540 44 re f
+1.0 0.843 0.0 rg
+36 729 540 3 re f
+Q
+BT
+1.0 0.843 0.0 rg
+/F2 11 Tf 48 758 Td (SIRWISE GLOBAL DIGITAL KNOWLEDGE HUB  |  SKU-SIR-VAL-CALC) Tj
+1 1 1 rg
+/F1 9 Tf 0 -14 Td (Professional Valuation Calculators Package  -  Section 5: Calculator 4: Cap Table & Multi-Round Dilution Math) Tj
+ET
+q 0.82 0.85 0.90 RG 0.7 w 36 62 540 658 re S Q
+BT 0.043 0.075 0.169 rg /F2 14.2 Tf 48 696 Td (Calculator 4: Cap Table & Multi-Round Dilution Math) Tj ET
+BT 0.35 0.40 0.48 rg /F1 9.5 Tf 48 678 Td (Modeling Priced Rounds, Pre-Money ESOP Pools, and Valuation-Cap SAFEs) Tj ET
+q 0.85 0.68 0.0 RG 1.2 w 48 669 m 564 669 l S Q
+BT 0.07 0.15 0.32 rg /F2 11 Tf 48 651 Td (1. Pre-Money, Post-Money & Convertible Mechanics) Tj ET
+BT 0.14 0.16 0.20 rg /F1 9.3 Tf 52 637 Td (Post-Money Valuation = Pre-Money Valuation + New Investment. New Investor Share % =) Tj ET
+BT 0.14 0.16 0.20 rg /F1 9.3 Tf 52 624.5 Td (New Investment / Post-Money Valuation. Pre-money Employee Option Pool expansions) Tj ET
+BT 0.14 0.16 0.20 rg /F1 9.3 Tf 52 612 Td (dilute existing founders and early holders solely before new cash enters.) Tj ET
+BT 0.14 0.16 0.20 rg /F1 9.3 Tf 52 595.5 Td (When SAFEs carry Valuation Caps and Discounts, conversion price equals min\(Cap /) Tj ET
+BT 0.14 0.16 0.20 rg /F1 9.3 Tf 52 583 Td (Pre-Round Shares, Priced Share Price * \(1 - Discount\)\).) Tj ET
+BT 0.12 0.18 0.25 rg /F1 9.0 Tf 60 566.5 Td (- Worked Example: $8M Pre + $2M Seed Raise = $10M Post -> Seed Investors hold) Tj ET
+BT 0.12 0.18 0.25 rg /F1 9.0 Tf 60 554.5 Td (20.0%) Tj ET
+BT 0.12 0.18 0.25 rg /F1 9.0 Tf 60 542.5 Td (- Always model Seed, Series A, and Series B together to verify post-dilution) Tj ET
+BT 0.12 0.18 0.25 rg /F1 9.0 Tf 60 530.5 Td (founder retention) Tj ET
+BT 0.12 0.18 0.25 rg /F1 9.0 Tf 60 518.5 Td (- Confirm 1x non-participating preferred liquidation terms before signing term) Tj ET
+BT 0.12 0.18 0.25 rg /F1 9.0 Tf 60 506.5 Td (sheets) Tj ET
+BT 0.07 0.15 0.32 rg /F2 11 Tf 48 483.5 Td (2. Operational Control Points & Practical Application \(SKU-SIR-VAL-CALC\)) Tj ET
+BT 0.14 0.16 0.20 rg /F1 9.3 Tf 52 469.5 Td (To translate Calculator 4: Cap Table & Multi-Round Dilution Math into measurable) Tj ET
+BT 0.14 0.16 0.20 rg /F1 9.3 Tf 52 457 Td (commercial performance inside your organization, establish weekly accountability) Tj ET
+BT 0.14 0.16 0.20 rg /F1 9.3 Tf 52 444.5 Td (reviews pairing quantitative metrics with documented owner sign-offs. Never leave) Tj ET
+BT 0.14 0.16 0.20 rg /F1 9.3 Tf 52 432 Td (strategic assumptions unmeasured across fiscal quarters.) Tj ET
+BT 0.14 0.16 0.20 rg /F1 9.3 Tf 52 415.5 Td (Cross-reference every update against SIRWISE executive governance standards under) Tj ET
+BT 0.14 0.16 0.20 rg /F1 9.3 Tf 52 403 Td (charter RC BN3583778 so financial ledgers, team responsibilities, and compliance) Tj ET
+BT 0.14 0.16 0.20 rg /F1 9.3 Tf 52 390.5 Td (evidence stay aligned as transaction volume grows.) Tj ET
+BT 0.12 0.18 0.25 rg /F1 9.0 Tf 60 374 Td (- Control A: Document baseline measurement prior to rolling out Section 5) Tj ET
+BT 0.12 0.18 0.25 rg /F1 9.0 Tf 60 362 Td (changes) Tj ET
+BT 0.12 0.18 0.25 rg /F1 9.0 Tf 60 350 Td (- Control B: Assign a single named operator with clear weekly variance) Tj ET
+BT 0.12 0.18 0.25 rg /F1 9.0 Tf 60 338 Td (thresholds) Tj ET
+BT 0.12 0.18 0.25 rg /F1 9.0 Tf 60 326 Td (- Control C: Archive verified outcomes and supporting calculations in your) Tj ET
+BT 0.12 0.18 0.25 rg /F1 9.0 Tf 60 314 Td (executive repository) Tj ET
+q 0.96 0.97 0.99 rg 48 74 516 42 re f Q
+q 0.043 0.075 0.169 RG 0.6 w 48 74 516 42 re S Q
+BT 0.043 0.075 0.169 rg /F2 8.5 Tf 56 102 Td (EXECUTIVE VERIFICATION & IMPLEMENTATION NOTE) Tj ET
+BT 0.20 0.24 0.30 rg /F1 8.2 Tf 56 90 Td (Run a full waterfall simulation across exit multiples \(1x, 3x, 10x\) before finalizing) Tj ET
+BT 0.20 0.24 0.30 rg /F1 8.2 Tf 56 80 Td (SAFE valuation caps.) Tj ET
+q 0.80 0.82 0.86 RG 0.6 w 36 52 m 576 52 l S Q
+BT 0.32 0.36 0.42 rg /F1 7.8 Tf 40 38 Td (SIRWISE Charter RC BN3583778 | Proprietor: Ifiok Enyiema | WhatsApp: +2348033584736 | goyedagosmessenterprise@gmail.com) Tj ET
+BT 0.043 0.075 0.169 rg /F2 8 Tf 500 38 Td (Page 5 of 7) Tj ET
+endstream
+endobj
+15 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Resources << /Font << /F1 3 0 R /F2 4 0 R >> >> /Contents 16 0 R >>
+endobj
+16 0 obj
+<< /Length 3973 >>
+stream
+q
+0.043 0.075 0.169 rg
+36 732 540 44 re f
+1.0 0.843 0.0 rg
+36 729 540 3 re f
+Q
+BT
+1.0 0.843 0.0 rg
+/F2 11 Tf 48 758 Td (SIRWISE GLOBAL DIGITAL KNOWLEDGE HUB  |  SKU-SIR-VAL-CALC) Tj
+1 1 1 rg
+/F1 9 Tf 0 -14 Td (Professional Valuation Calculators Package  -  Section 6: 10-Point Model Audit & Official SIRWISE Support) Tj
+ET
+q 0.82 0.85 0.90 RG 0.7 w 36 62 540 658 re S Q
+BT 0.043 0.075 0.169 rg /F2 14.2 Tf 48 696 Td (10-Point Model Audit & Official SIRWISE Support) Tj ET
+BT 0.35 0.40 0.48 rg /F1 9.5 Tf 48 678 Td (Error-Free Spreadsheet Governance & Verified Advisory Contact) Tj ET
+q 0.85 0.68 0.0 RG 1.2 w 48 669 m 564 669 l S Q
+BT 0.07 0.15 0.32 rg /F2 11 Tf 48 651 Td (1. Institutional Model Sign-Off Checklist) Tj ET
+BT 0.14 0.16 0.20 rg /F1 9.3 Tf 52 637 Td (Audit before external distribution: color-code inputs \(blue\), formulas \(black\), and) Tj ET
+BT 0.14 0.16 0.20 rg /F1 9.3 Tf 52 624.5 Td (cross-sheet links \(green\); confirm Balance Sheet balances across every period;) Tj ET
+BT 0.14 0.16 0.20 rg /F1 9.3 Tf 52 612 Td (verify zero hardcoded overrides buried inside formula ranges; validate units) Tj ET
+BT 0.14 0.16 0.20 rg /F1 9.3 Tf 52 599.5 Td (\(thousands vs millions\) consistently on every header.) Tj ET
+BT 0.12 0.18 0.25 rg /F1 9.0 Tf 60 583 Td (- Official Web Hub: https://sirwise.vercel.app) Tj ET
+BT 0.12 0.18 0.25 rg /F1 9.0 Tf 60 571 Td (- Official PiNet Hub: https://sirwisexa1186.pinet.com) Tj ET
+BT 0.12 0.18 0.25 rg /F1 9.0 Tf 60 559 Td (- Proprietor & Valuation Lead: Ifiok Enyiema \(Charter RC BN3583778\)) Tj ET
+BT 0.12 0.18 0.25 rg /F1 9.0 Tf 60 547 Td (- Direct Support Email: goyedagosmessenterprise@gmail.com) Tj ET
+BT 0.12 0.18 0.25 rg /F1 9.0 Tf 60 535 Td (- Verified WhatsApp Line: +2348033584736) Tj ET
+BT 0.07 0.15 0.32 rg /F2 11 Tf 48 512 Td (2. Operational Control Points & Practical Application \(SKU-SIR-VAL-CALC\)) Tj ET
+BT 0.14 0.16 0.20 rg /F1 9.3 Tf 52 498 Td (To translate 10-Point Model Audit & Official SIRWISE Support into measurable) Tj ET
+BT 0.14 0.16 0.20 rg /F1 9.3 Tf 52 485.5 Td (commercial performance inside your organization, establish weekly accountability) Tj ET
+BT 0.14 0.16 0.20 rg /F1 9.3 Tf 52 473 Td (reviews pairing quantitative metrics with documented owner sign-offs. Never leave) Tj ET
+BT 0.14 0.16 0.20 rg /F1 9.3 Tf 52 460.5 Td (strategic assumptions unmeasured across fiscal quarters.) Tj ET
+BT 0.14 0.16 0.20 rg /F1 9.3 Tf 52 444 Td (Cross-reference every update against SIRWISE executive governance standards under) Tj ET
+BT 0.14 0.16 0.20 rg /F1 9.3 Tf 52 431.5 Td (charter RC BN3583778 so financial ledgers, team responsibilities, and compliance) Tj ET
+BT 0.14 0.16 0.20 rg /F1 9.3 Tf 52 419 Td (evidence stay aligned as transaction volume grows.) Tj ET
+BT 0.12 0.18 0.25 rg /F1 9.0 Tf 60 402.5 Td (- Control A: Document baseline measurement prior to rolling out Section 6) Tj ET
+BT 0.12 0.18 0.25 rg /F1 9.0 Tf 60 390.5 Td (changes) Tj ET
+BT 0.12 0.18 0.25 rg /F1 9.0 Tf 60 378.5 Td (- Control B: Assign a single named operator with clear weekly variance) Tj ET
+BT 0.12 0.18 0.25 rg /F1 9.0 Tf 60 366.5 Td (thresholds) Tj ET
+BT 0.12 0.18 0.25 rg /F1 9.0 Tf 60 354.5 Td (- Control C: Archive verified outcomes and supporting calculations in your) Tj ET
+BT 0.12 0.18 0.25 rg /F1 9.0 Tf 60 342.5 Td (executive repository) Tj ET
+q 0.96 0.97 0.99 rg 48 74 516 42 re f Q
+q 0.043 0.075 0.169 RG 0.6 w 48 74 516 42 re S Q
+BT 0.043 0.075 0.169 rg /F2 8.5 Tf 56 102 Td (EXECUTIVE VERIFICATION & IMPLEMENTATION NOTE) Tj ET
+BT 0.20 0.24 0.30 rg /F1 8.2 Tf 56 90 Td (Need a custom DCF or cap-table audit prior to investor outreach? Contact WhatsApp) Tj ET
+BT 0.20 0.24 0.30 rg /F1 8.2 Tf 56 80 Td (+2348033584736.) Tj ET
+q 0.80 0.82 0.86 RG 0.6 w 36 52 m 576 52 l S Q
+BT 0.32 0.36 0.42 rg /F1 7.8 Tf 40 38 Td (SIRWISE Charter RC BN3583778 | Proprietor: Ifiok Enyiema | WhatsApp: +2348033584736 | goyedagosmessenterprise@gmail.com) Tj ET
+BT 0.043 0.075 0.169 rg /F2 8 Tf 500 38 Td (Page 6 of 7) Tj ET
+endstream
+endobj
+17 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Resources << /Font << /F1 3 0 R /F2 4 0 R >> >> /Contents 18 0 R >>
+endobj
+18 0 obj
+<< /Length 4792 >>
+stream
+q
+0.043 0.075 0.169 rg
+36 732 540 44 re f
+1.0 0.843 0.0 rg
+36 729 540 3 re f
+Q
+BT
+1.0 0.843 0.0 rg
+/F2 11 Tf 48 758 Td (SIRWISE GLOBAL DIGITAL KNOWLEDGE HUB  |  SKU-SIR-VAL-CALC) Tj
+1 1 1 rg
+/F1 9 Tf 0 -14 Td (Professional Valuation Calculators Package  -  Section 7: Implementation Scorecard & Executive Worksheet \(SKU-SIR-VAL-CALC\)) Tj
+ET
+q 0.82 0.85 0.90 RG 0.7 w 36 62 540 658 re S Q
+BT 0.043 0.075 0.169 rg /F2 14.2 Tf 48 696 Td (Implementation Scorecard & Executive Worksheet \(SKU-SIR-VAL-CALC\)) Tj ET
+BT 0.35 0.40 0.48 rg /F1 9.5 Tf 48 678 Td (Structured Verification Matrix & 30-Day Execution Sign-Off for Professional Valuation Calculators Package) Tj ET
+q 0.85 0.68 0.0 RG 1.2 w 48 669 m 564 669 l S Q
+BT 0.07 0.15 0.32 rg /F2 11 Tf 48 651 Td (1. Professional Valuation Calculators Package Deployment Verification Matrix) Tj ET
+BT 0.14 0.16 0.20 rg /F1 9.3 Tf 52 637 Td (Use this formal sign-off worksheet to track team adoption of Professional Valuation) Tj ET
+BT 0.14 0.16 0.20 rg /F1 9.3 Tf 52 624.5 Td (Calculators Package \(SKU-SIR-VAL-CALC\). Every operational control below should be) Tj ET
+BT 0.14 0.16 0.20 rg /F1 9.3 Tf 52 612 Td (reviewed by department leads during weekly governance check-ins and verified against) Tj ET
+BT 0.14 0.16 0.20 rg /F1 9.3 Tf 52 599.5 Td (live performance metrics before advancing to the next milestone.) Tj ET
+BT 0.14 0.16 0.20 rg /F1 9.3 Tf 52 583 Td (Organizations implementing structured accountability checklists achieve measurable) Tj ET
+BT 0.14 0.16 0.20 rg /F1 9.3 Tf 52 570.5 Td (execution velocity improvements while eliminating compliance blind spots,) Tj ET
+BT 0.14 0.16 0.20 rg /F1 9.3 Tf 52 558 Td (undocumented financial variances, and ad-hoc operational rework.) Tj ET
+BT 0.12 0.18 0.25 rg /F1 9.0 Tf 60 541.5 Td (- Week 1 Milestone: Baseline audit completed and core Professional Valuation) Tj ET
+BT 0.12 0.18 0.25 rg /F1 9.0 Tf 60 529.5 Td (Calculators Package architecture mapped to team owners) Tj ET
+BT 0.12 0.18 0.25 rg /F1 9.0 Tf 60 517.5 Td (- Week 2 Milestone: Quantitative KPIs, templates, and governance guardrails) Tj ET
+BT 0.12 0.18 0.25 rg /F1 9.0 Tf 60 505.5 Td (deployed into daily workflow) Tj ET
+BT 0.12 0.18 0.25 rg /F1 9.0 Tf 60 493.5 Td (- Week 3 Milestone: Cross-team operational dry run completed and variance) Tj ET
+BT 0.12 0.18 0.25 rg /F1 9.0 Tf 60 481.5 Td (exceptions remediated) Tj ET
+BT 0.12 0.18 0.25 rg /F1 9.0 Tf 60 469.5 Td (- Week 4 Milestone: Executive review signed off under Charter RC BN3583778) Tj ET
+BT 0.12 0.18 0.25 rg /F1 9.0 Tf 60 457.5 Td (accountability standards) Tj ET
+BT 0.07 0.15 0.32 rg /F2 11 Tf 48 434.5 Td (2. Authorized License Verification & Direct SIRWISE Support) Tj ET
+BT 0.14 0.16 0.20 rg /F1 9.3 Tf 52 420.5 Td (This digital package \(Professional Valuation Calculators Package, SKU) Tj ET
+BT 0.14 0.16 0.20 rg /F1 9.3 Tf 52 408 Td (SKU-SIR-VAL-CALC\) is released strictly upon verified Pi Network payment settlement) Tj ET
+BT 0.14 0.16 0.20 rg /F1 9.3 Tf 52 395.5 Td (through the SIRWISE Global Digital Knowledge Hub. All frameworks, models, and) Tj ET
+BT 0.14 0.16 0.20 rg /F1 9.3 Tf 52 383 Td (playbooks remain the proprietary intellectual property of SIRWISE Hub.) Tj ET
+BT 0.14 0.16 0.20 rg /F1 9.3 Tf 52 366.5 Td (For executive onboarding, corporate team licensing, or technical implementation) Tj ET
+BT 0.14 0.16 0.20 rg /F1 9.3 Tf 52 354 Td (support, contact Proprietor Ifiok Enyiema via verified WhatsApp \(+2348033584736\) or) Tj ET
+BT 0.14 0.16 0.20 rg /F1 9.3 Tf 52 341.5 Td (official email \(goyedagosmessenterprise@gmail.com\).) Tj ET
+BT 0.12 0.18 0.25 rg /F1 9.0 Tf 60 325 Td (- Authorized Web Hub: https://sirwise.vercel.app) Tj ET
+BT 0.12 0.18 0.25 rg /F1 9.0 Tf 60 313 Td (- Authorized PiNet Portal: https://sirwisexa1186.pinet.com) Tj ET
+BT 0.12 0.18 0.25 rg /F1 9.0 Tf 60 301 Td (- Proprietor & Executive Lead: Ifiok Enyiema \(Charter RC BN3583778\)) Tj ET
+BT 0.12 0.18 0.25 rg /F1 9.0 Tf 60 289 Td (- Verified WhatsApp Support: +2348033584736) Tj ET
+BT 0.12 0.18 0.25 rg /F1 9.0 Tf 60 277 Td (- Official Support Email: goyedagosmessenterprise@gmail.com) Tj ET
+q 0.96 0.97 0.99 rg 48 74 516 42 re f Q
+q 0.043 0.075 0.169 RG 0.6 w 48 74 516 42 re S Q
+BT 0.043 0.075 0.169 rg /F2 8.5 Tf 56 102 Td (EXECUTIVE VERIFICATION & IMPLEMENTATION NOTE) Tj ET
+BT 0.20 0.24 0.30 rg /F1 8.2 Tf 56 90 Td (Archive this signed worksheet alongside your SKU-SIR-VAL-CALC operating records.) Tj ET
+BT 0.20 0.24 0.30 rg /F1 8.2 Tf 56 80 Td (Questions? WhatsApp +2348033584736.) Tj ET
+q 0.80 0.82 0.86 RG 0.6 w 36 52 m 576 52 l S Q
+BT 0.32 0.36 0.42 rg /F1 7.8 Tf 40 38 Td (SIRWISE Charter RC BN3583778 | Proprietor: Ifiok Enyiema | WhatsApp: +2348033584736 | goyedagosmessenterprise@gmail.com) Tj ET
+BT 0.043 0.075 0.169 rg /F2 8 Tf 500 38 Td (Page 7 of 7) Tj ET
+endstream
 endobj
 xref
-0 13
+0 19
 0000000000 65535 f 
 0000000015 00000 n 
-0000000085 00000 n 
-0000000160 00000 n 
-0000002646 00000 n 
-0000002783 00000 n 
-0000005291 00000 n 
-0000005428 00000 n 
-0000007685 00000 n 
-0000007822 00000 n 
-0000009605 00000 n 
-0000009743 00000 n 
-0000009820 00000 n 
+0000000064 00000 n 
+0000000163 00000 n 
+0000000233 00000 n 
+0000000308 00000 n 
+0000000444 00000 n 
+0000004750 00000 n 
+0000004886 00000 n 
+0000009161 00000 n 
+0000009298 00000 n 
+0000013276 00000 n 
+0000013414 00000 n 
+0000017547 00000 n 
+0000017685 00000 n 
+0000021926 00000 n 
+0000022064 00000 n 
+0000026090 00000 n 
+0000026228 00000 n 
 trailer
-<< /Size 13 /Root 12 0 R >>
+<< /Size 19 /Root 1 0 R >>
 startxref
-9871
+31073
 %%EOF
