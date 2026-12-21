@@ -66,7 +66,50 @@ interface VerifiedUserRecord {
   device: string;
 }
 
-const API_BASE = 'https://sirwise.vercel.app/api';
+function resolvePiSandboxMode(): boolean {
+  const viteEnv = typeof import.meta !== 'undefined' ? (import.meta as any).env : undefined;
+  const raw = String(
+    viteEnv?.VITE_PI_SANDBOX ??
+      process.env.NEXT_PUBLIC_PI_SANDBOX ??
+      process.env.VITE_PI_SANDBOX ??
+      'true'
+  )
+    .trim()
+    .toLowerCase();
+  return !(raw === 'false' || raw === '0' || raw === 'no');
+}
+
+function resolveApiBase(): string {
+  const viteEnv = typeof import.meta !== 'undefined' ? (import.meta as any).env : undefined;
+  const envOrigin = String(viteEnv?.VITE_API_ORIGIN || '').trim().replace(/\/+$/, '');
+  if (envOrigin) {
+    return envOrigin.endsWith('/api') ? envOrigin : `${envOrigin}/api`;
+  }
+  if (typeof window !== 'undefined') {
+    const host = window.location.hostname.toLowerCase();
+    if (host === 'sirwise5491.pinet.com' || host === 'sirwise-testnet.vercel.app') {
+      return 'https://sirwise-testnet.vercel.app/api';
+    }
+    if (host === 'sirwisexa1186.pinet.com' || host === 'sirwise.vercel.app') {
+      return 'https://sirwise.vercel.app/api';
+    }
+    if (host.endsWith('.vercel.app')) {
+      return `https://${host}/api`;
+    }
+    if (
+      host === 'localhost' ||
+      host === '127.0.0.1' ||
+      host.endsWith('.run.app') ||
+      host.endsWith('.googleusercontent.com')
+    ) {
+      return '/api';
+    }
+  }
+  return 'https://sirwise.vercel.app/api';
+}
+
+const IS_PI_SANDBOX = resolvePiSandboxMode();
+const API_BASE = resolveApiBase();
 
 export default function App() {
   const { isInstallable, isInstalled, install } = usePWAInstall();
@@ -621,7 +664,7 @@ export default function App() {
     }
   };
 
-  // Wait for https://sdk.minepi.com/pi-sdk.js, run Pi.init({ version: "2.0" }), and race against host bridge response
+  // Wait for https://sdk.minepi.com/pi-sdk.js, run Pi.init({ version: "2.0", sandbox }), and race against host bridge response
   const ensurePiInit = async (interactive = false): Promise<boolean> => {
     if (typeof window === 'undefined') return false;
 
@@ -643,7 +686,7 @@ export default function App() {
     }
 
     if (!piInitPromiseRef.current) {
-      piInitPromiseRef.current = Promise.resolve((window as any).Pi.init({ version: "2.0" }))
+      piInitPromiseRef.current = Promise.resolve((window as any).Pi.init({ version: "2.0", sandbox: IS_PI_SANDBOX }))
         .then(() => {
           piInitVerifiedRef.current = true;
           setIsPiBrowser(true);
@@ -881,7 +924,7 @@ export default function App() {
         memo: `SIRWISE Test: ${selectedProduct.name}`.slice(0, 28),
         metadata: {
           productId: selectedProduct.id,
-          isTestnet: true,
+          isTestnet: IS_PI_SANDBOX,
           appletId: "b4e2e629-1b9d-44d2-9e47-2e2b931c8f3f"
         },
       }, {
@@ -1049,7 +1092,7 @@ export default function App() {
         await Pi.createPayment({
           amount: 1,
           memo: "sirwise testnet payment test",
-          metadata: { isTestnet: true, adminTest: true }
+          metadata: { isTestnet: IS_PI_SANDBOX, adminTest: true }
         }, {
           onReadyForServerApproval: async (paymentId: string) => {
             console.log("Approve called", paymentId);
@@ -1117,11 +1160,11 @@ export default function App() {
     try {
       const res = await fetch(`${API_BASE}/pi?action=config`);
       const cfg = await res.json().catch(() => ({}));
-      const configured = Boolean(cfg?.PI_NETWORK_API_KEY_CONFIGURED);
+      const configured = Boolean(cfg?.PI_API_KEY_CONFIGURED || cfg?.PI_NETWORK_API_KEY_CONFIGURED);
       setDeveloperNotice(
         configured
-          ? "Server PI_NETWORK_API_KEY is configured ✅. Open /admin inside Pi Browser to test a live 1 Test-Pi U2A payment."
-          : "PI_NETWORK_API_KEY is not configured on the server yet. Add it in Vercel/hosting environment variables, then open /admin inside Pi Browser."
+          ? "Server PI_API_KEY is configured ✅. Open /admin inside Pi Browser to test a live 1 Test-Pi U2A payment."
+          : "PI_API_KEY is not configured on the server yet. Add it in Vercel/hosting environment variables, then open /admin inside Pi Browser."
       );
     } catch {
       setDeveloperNotice("Open /admin inside Pi Browser to run a live 1 Test-Pi U2A payment check.");
@@ -1560,7 +1603,7 @@ export default function App() {
 
             {piAuthUser ? (
               <span className="flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-montserrat font-bold uppercase tracking-wider border border-emerald-500/40 bg-emerald-500/10 text-emerald-400 shrink-0">
-                Pi Verified Testnet
+                {IS_PI_SANDBOX ? 'Pi Verified Testnet' : 'Pi Verified'}
               </span>
             ) : (
               <button
@@ -1733,8 +1776,12 @@ export default function App() {
                     </span>
                   </div>
                   <div className="bg-black p-4 rounded-xl border border-zinc-850">
-                    <span className="text-[10px] text-slate-500 uppercase block">Pi Testnet Sandbox</span>
-                    <span className="text-xl font-bold text-purple-400">Testnet Only</span>
+                    <span className="text-[10px] text-slate-500 uppercase block">
+                      {IS_PI_SANDBOX ? 'Pi Testnet Sandbox' : 'Pi Mainnet Mode'}
+                    </span>
+                    <span className="text-xl font-bold text-purple-400">
+                      {IS_PI_SANDBOX ? 'Testnet Only' : 'Mainnet Live'}
+                    </span>
                   </div>
                   <div className="bg-black p-4 rounded-xl border border-zinc-850">
                     <span className="text-[10px] text-slate-500 uppercase block">Compliance Charter</span>
@@ -2706,15 +2753,19 @@ export default function App() {
                         <div>
                           <div className="font-bold text-xs text-white flex items-center gap-1.5 font-montserrat">
                             <span className="w-2 h-2 rounded-full bg-amber-400 animate-pulse" />
-                            Pi Testnet (Sandbox) - Test-Pi Only - No Real Pi Will Be Charged - For Pi Review
+                            {IS_PI_SANDBOX
+                              ? 'Pi Testnet (Sandbox) - Test-Pi Only - No Real Pi Will Be Charged - For Pi Review'
+                              : 'Pi Network Official Checkout'}
                           </div>
                           <div className="text-[10px] text-amber-300 mt-1 font-semibold">
-                            You are paying {selectedProduct.pricePI} Test-Pi. This is a test.
+                            {IS_PI_SANDBOX
+                              ? `You are paying ${selectedProduct.pricePI} Test-Pi. This is a test.`
+                              : `Total payable: ${selectedProduct.pricePI} Pi`}
                           </div>
                         </div>
                         {piAuthUser ? (
                           <span className="px-2.5 py-1 bg-emerald-500/20 border border-emerald-500/40 text-emerald-300 text-[10px] font-black rounded-lg uppercase font-montserrat shrink-0">
-                            Pi Verified Testnet
+                            {IS_PI_SANDBOX ? 'Pi Verified Testnet' : 'Pi Verified'}
                           </span>
                         ) : (
                           <button
@@ -2747,7 +2798,9 @@ export default function App() {
                   {/* Test-Pi Checkout Notice */}
                   <div className="border-t border-[#FFD700]/10 pt-4">
                     <p className="text-[11px] text-center text-amber-300 font-sans font-semibold">
-                      You are paying with Test-Pi. This is a test.
+                      {IS_PI_SANDBOX
+                        ? 'You are paying with Test-Pi. This is a test.'
+                        : 'Verified Pi Wallet checkout. Unlock triggers immediately after blockchain completion.'}
                     </p>
                   </div>
 
@@ -2909,8 +2962,12 @@ export default function App() {
             <h5 className="text-xs font-bold text-[#FFD700] uppercase tracking-wider font-montserrat">Compliance Protocol</h5>
             
             <div className="flex flex-wrap gap-1.5">
-              <span className="px-2 py-0.5 rounded bg-zinc-900 text-amber-300 text-[9px] border border-amber-500/30">PI TESTNET (SANDBOX)</span>
-              <span className="px-2 py-0.5 rounded bg-zinc-900 text-slate-300 text-[9px] border border-zinc-800">TEST-PI ONLY</span>
+              <span className="px-2 py-0.5 rounded bg-zinc-900 text-amber-300 text-[9px] border border-amber-500/30">
+                {IS_PI_SANDBOX ? 'PI TESTNET (SANDBOX)' : 'PI MAINNET'}
+              </span>
+              <span className="px-2 py-0.5 rounded bg-zinc-900 text-slate-300 text-[9px] border border-zinc-800">
+                {IS_PI_SANDBOX ? 'TEST-PI ONLY' : 'PI VERIFIED'}
+              </span>
             </div>
 
             <ul className="space-y-1.5 text-[11px] text-slate-400 pt-1">
@@ -2937,7 +2994,11 @@ export default function App() {
         {/* Global Compliance Footer Text */}
         <div className="max-w-7xl mx-auto mt-8 pt-6 border-t border-zinc-900 text-center text-[10px] text-slate-500 flex flex-col sm:flex-row items-center justify-between gap-4 font-mono">
           <span>© 2026 SIRWISE Hub. Registered charter license RC BN3583778. All Rights Reserved.</span>
-          <span className="text-[#FFD700]">Pi Testnet (Sandbox) • Test-Pi Only • No Real Pi Will Be Charged.</span>
+          <span className="text-[#FFD700]">
+            {IS_PI_SANDBOX
+              ? 'Pi Testnet (Sandbox) • Test-Pi Only • No Real Pi Will Be Charged.'
+              : 'SIRWISE Official Pi App • Charter License RC BN3583778.'}
+          </span>
         </div>
       </footer>
 

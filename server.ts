@@ -34,13 +34,18 @@ app.use((req, res, next) => {
   res.setHeader('X-Content-Type-Options', 'nosniff');
   res.setHeader(
     'Content-Security-Policy',
-    "frame-ancestors 'self' https://aistudio.google.com https://*.google.com https://*.googleusercontent.com https://*.run.app https://*.pinet.com https://*.minepi.com https://*.piappengine.com https://appstudio.pi.network https://develop.pi.network https://sirwisexa1186.pinet.com https://sirwise.vercel.app https://*.pi.app https://*.pi-browser.app https://app-studio.minepi.com https://*.vercel.app; img-src 'self' data: blob: https:; script-src 'self' 'unsafe-inline' 'unsafe-eval' https://sdk.minepi.com https:; connect-src 'self' https://socialchain.app https://backend.appstudio-u7cm9zhmha0ruwv8.piappengine.com https://api.testnet.minepi.com https://*.minepi.com https://*.pinet.com https: wss:; style-src 'self' 'unsafe-inline' https:;"
+    "frame-ancestors 'self' https://aistudio.google.com https://*.google.com https://*.googleusercontent.com https://*.run.app https://*.pinet.com https://*.minepi.com https://*.piappengine.com https://appstudio.pi.network https://develop.pi.network https://sirwise.vercel.app https://sirwise-testnet.vercel.app https://sirwise5491.pinet.com https://sirwisexa1186.pinet.com https://*.pi.app https://*.pi-browser.app https://app-studio.minepi.com https://*.vercel.app; img-src 'self' data: blob: https:; script-src 'self' 'unsafe-inline' 'unsafe-eval' https://sdk.minepi.com https:; connect-src 'self' https://sirwise.vercel.app https://sirwise-testnet.vercel.app https://sirwise5491.pinet.com https://sirwisexa1186.pinet.com https://socialchain.app https://backend.appstudio-u7cm9zhmha0ruwv8.piappengine.com https://api.testnet.minepi.com https://api.mainnet.minepi.com https://*.minepi.com https://*.pinet.com https: wss:; style-src 'self' 'unsafe-inline' https:;"
   );
   if (req.method === 'OPTIONS') {
     res.status(204).end();
     return;
   }
   next();
+});
+
+app.get('/validation-key.txt', async (req: Request, res: Response) => {
+  (req.query as Record<string, any>).action = 'validation-key';
+  await piHandler(req as any, res as any);
 });
 
 app.get('/pi-app-validation.txt', (_req: Request, res: Response) => {

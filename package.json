@@ -5,7 +5,7 @@
   "type": "module",
   "scripts": {
     "dev": "tsx server.ts",
-    "build": "vite build && node -e \"require('fs').rmSync('dist/downloads',{recursive:true,force:true})\"",
+    "build": "vite build && node -e \"require('fs').rmSync('dist/downloads',{recursive:true,force:true});require('fs').rmSync('dist/validation-key.txt',{force:true})\"",
     "start": "tsx server.ts",
     "preview": "vite preview",
     "clean": "rm -rf dist server.js",

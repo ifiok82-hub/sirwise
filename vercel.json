@@ -5,7 +5,7 @@
   "installCommand": "npm install --legacy-peer-deps",
   "functions": {
     "api/pi.ts": {
-      "includeFiles": "data/**"
+      "includeFiles": "{data/**,public/validation-key.txt}"
     },
     "api/download.ts": {
       "includeFiles": "{data,public/downloads}/**"
@@ -20,6 +20,7 @@
     { "source": "/api/payment/verify", "destination": "/api/pi?action=verify-payment" },
     { "source": "/api/admin/records", "destination": "/api/pi?action=admin-records" },
     { "source": "/api/(.*)", "destination": "/api/$1" },
+    { "source": "/validation-key.txt", "destination": "/api/pi?action=validation-key" },
     { "source": "/downloads/:file", "destination": "/api/download?file=:file" },
     { "source": "/((?!api/|downloads/|pi-app-validation.txt|validation-key.txt|sitemap.xml).*)", "destination": "/index.html" }
   ],
@@ -34,6 +35,19 @@
         {
           "key": "Cache-Control",
           "value": "public, max-age=0, must-revalidate"
+        }
+      ]
+    },
+    {
+      "source": "/validation-key.txt",
+      "headers": [
+        {
+          "key": "Content-Type",
+          "value": "text/plain; charset=utf-8"
+        },
+        {
+          "key": "Cache-Control",
+          "value": "no-store, no-cache, must-revalidate"
         }
       ]
     },
@@ -68,7 +82,7 @@
       "headers": [
         {
           "key": "Content-Security-Policy",
-          "value": "frame-ancestors 'self' https://*.pinet.com https://*.minepi.com https://*.piappengine.com https://appstudio.pi.network https://develop.pi.network https://sirwisexa1186.pinet.com https://sirwise.vercel.app https://*.pi.app https://*.pi-browser.app https://app-studio.minepi.com https://*.vercel.app; img-src 'self' data: blob: https:; script-src 'self' 'unsafe-inline' https://sdk.minepi.com https:; connect-src 'self' https://sirwise.vercel.app https://sirwisexa1186.pinet.com https://socialchain.app https://backend.appstudio-u7cm9zhmha0ruwv8.piappengine.com https://api.testnet.minepi.com https://*.minepi.com https://*.pinet.com https: wss:; style-src 'self' 'unsafe-inline' https:;"
+          "value": "frame-ancestors 'self' https://*.pinet.com https://*.minepi.com https://*.piappengine.com https://appstudio.pi.network https://develop.pi.network https://sirwise.vercel.app https://sirwise-testnet.vercel.app https://sirwise5491.pinet.com https://sirwisexa1186.pinet.com https://*.pi.app https://*.pi-browser.app https://app-studio.minepi.com https://*.vercel.app; img-src 'self' data: blob: https:; script-src 'self' 'unsafe-inline' https://sdk.minepi.com https:; connect-src 'self' https://sirwise.vercel.app https://sirwise-testnet.vercel.app https://sirwise5491.pinet.com https://sirwisexa1186.pinet.com https://socialchain.app https://backend.appstudio-u7cm9zhmha0ruwv8.piappengine.com https://api.testnet.minepi.com https://api.mainnet.minepi.com https://*.minepi.com https://*.pinet.com https: wss:; style-src 'self' 'unsafe-inline' https:;"
         },
         {
           "key": "X-Content-Type-Options",

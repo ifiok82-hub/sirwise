@@ -21,6 +21,8 @@ import {
   verifyAdminBearerToken,
   sendPiA2UPayment,
   getA2UStatusSummary,
+  isPiSandboxMode,
+  readValidationKeyText,
 } from './_pi.js';
 
 const APP_STUDIO_LOGIN_URL =
@@ -50,6 +52,9 @@ function getAction(req: ApiRequest): string {
   if (urlPath.endsWith('/status')) return 'admin-user-status';
   if (urlPath.endsWith('/a2u-send')) return 'a2u-send';
   if (urlPath.endsWith('/a2u-status')) return 'a2u-status';
+  if (urlPath.endsWith('/validation-key.txt') || urlPath.endsWith('/validation-key')) {
+    return 'validation-key';
+  }
 
   return '';
 }
@@ -239,23 +244,36 @@ export default async function handler(req: ApiRequest, res: ApiResponse) {
         return;
       }
 
+      case 'validation-key': {
+        const keyText = readValidationKeyText();
+        res.setHeader('Content-Type', 'text/plain; charset=utf-8');
+        res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate');
+        if (!keyText) {
+          res.status(404).send('');
+          return;
+        }
+        res.status(200).send(keyText);
+        return;
+      }
+
       case 'config': {
-        const configured = Boolean((process.env.PI_NETWORK_API_KEY || '').trim());
-        const a2uApiConfigured = Boolean(
+        const legacyKeyConfigured = Boolean((process.env.PI_NETWORK_API_KEY || '').trim());
+        const apiKeyConfigured = Boolean(
           (process.env.PI_API_KEY || '').trim() || (process.env.PI_NETWORK_API_KEY || '').trim()
         );
         const walletSeedConfigured = Boolean((process.env.PI_WALLET_SEED || '').trim());
+        const sandboxMode = isPiSandboxMode();
         res.status(200).json({
           SYSTEM_MODE: 'VERIFICATION_ONLY',
           PLATFORM: 'SIRWISE Global Digital Hub',
           CHARTER: 'RC BN3583778',
-          PI_TESTNET_ENABLED: true,
-          PI_NETWORK_API_KEY_CONFIGURED: configured,
-          PI_API_KEY_CONFIGURED: a2uApiConfigured,
+          PI_TESTNET_ENABLED: sandboxMode,
+          PI_SANDBOX_MODE: sandboxMode,
+          PI_NETWORK_API_KEY_CONFIGURED: apiKeyConfigured || legacyKeyConfigured,
+          PI_API_KEY_CONFIGURED: apiKeyConfigured,
           PI_WALLET_SEED_CONFIGURED: walletSeedConfigured,
-          VALIDATION_KEY:
-            process.env.VALIDATION_KEY ||
-            'f1d2fd990366c6095405cabec435395ab465da166fa9a20d93eb95175cafee6ef988eddcf245344be1f69b19b70712896cd5ce371bf0a8da46ff77f0b5000bc1',
+          VALIDATION_KEY_CONFIGURED: Boolean((process.env.VALIDATION_KEY || '').trim()),
+          VALIDATION_KEY: readValidationKeyText(),
         });
         return;
       }

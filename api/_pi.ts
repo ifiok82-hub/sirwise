@@ -58,9 +58,45 @@ export interface PiActionResult {
 
 function resolveApiKey(deps?: PiServiceDeps): string {
   if (deps && typeof deps.apiKey === 'string') return deps.apiKey;
-  const raw = String(process.env.PI_NETWORK_API_KEY || '').trim();
-  if (raw && !isMissingApiKey(raw)) {
-    return raw;
+  const legacyNetKey = String(process.env.PI_NETWORK_API_KEY || '').trim();
+  if (legacyNetKey && !isMissingApiKey(legacyNetKey)) {
+    return legacyNetKey;
+  }
+  const deploymentKey = String(process.env.PI_API_KEY || '').trim();
+  if (deploymentKey && !isMissingApiKey(deploymentKey)) {
+    return deploymentKey;
+  }
+  return '';
+}
+
+export function isPiSandboxMode(): boolean {
+  const raw = String(
+    process.env.PI_SANDBOX ??
+      process.env.NEXT_PUBLIC_PI_SANDBOX ??
+      process.env.VITE_PI_SANDBOX ??
+      process.env.PI_TESTNET_ENABLED ??
+      'true'
+  )
+    .trim()
+    .toLowerCase();
+  if (raw === 'false' || raw === '0' || raw === 'no') return false;
+  return true;
+}
+
+export function readValidationKeyText(): string {
+  const envKey = String(process.env.VALIDATION_KEY || '').trim();
+  if (envKey) return envKey;
+  const candidates = [
+    path.resolve(process.cwd(), 'public', 'validation-key.txt'),
+    path.resolve('/var/task', 'public', 'validation-key.txt'),
+  ];
+  for (const filePath of candidates) {
+    try {
+      if (fs.existsSync(filePath)) {
+        const content = fs.readFileSync(filePath, 'utf-8').trim();
+        if (content) return content;
+      }
+    } catch {}
   }
   return '';
 }
@@ -153,8 +189,10 @@ export function isAllowedSirwiseOrigin(origin?: string): boolean {
     const u = new URL(origin);
     const host = u.hostname.toLowerCase();
     return (
-      host === 'sirwisexa1186.pinet.com' ||
       host === 'sirwise.vercel.app' ||
+      host === 'sirwise-testnet.vercel.app' ||
+      host === 'sirwise5491.pinet.com' ||
+      host === 'sirwisexa1186.pinet.com' ||
       host.endsWith('.pinet.com') ||
       host.endsWith('.minepi.com') ||
       host.endsWith('.piappengine.com') ||
@@ -1259,6 +1297,18 @@ export function verifyAdminLogin(
 
 export const PI_TESTNET_HORIZON_URL = 'https://api.testnet.minepi.com';
 export const PI_TESTNET_PASSPHRASE = 'Pi Testnet';
+export const PI_MAINNET_HORIZON_URL = 'https://api.mainnet.minepi.com';
+export const PI_MAINNET_PASSPHRASE = 'Pi Network';
+
+function getActiveNetworkConfig() {
+  const sandbox = isPiSandboxMode();
+  return {
+    sandbox,
+    horizonUrl: sandbox ? PI_TESTNET_HORIZON_URL : PI_MAINNET_HORIZON_URL,
+    passphrase: sandbox ? PI_TESTNET_PASSPHRASE : PI_MAINNET_PASSPHRASE,
+    networkName: sandbox ? 'Pi Testnet' : 'Pi Network',
+  };
+}
 
 const inFlightA2uKeys = new Set<string>();
 const inFlightA2uUids = new Set<string>();
@@ -1353,14 +1403,15 @@ async function submitA2UTransactionDefault(params: {
     );
   }
 
-  const server = new Horizon.Server(PI_TESTNET_HORIZON_URL);
+  const netCfg = getActiveNetworkConfig();
+  const server = new Horizon.Server(netCfg.horizonUrl);
   const account = await server.loadAccount(sourcePublicKey);
   const baseFee = await server.fetchBaseFee().catch(() => 100000);
   const effectiveFee = Math.max(Number(baseFee) || 100000, 100000);
 
   const tx = new TransactionBuilder(account, {
     fee: String(effectiveFee),
-    networkPassphrase: PI_TESTNET_PASSPHRASE,
+    networkPassphrase: netCfg.passphrase,
   })
     .addOperation(
       Operation.payment({
@@ -1386,7 +1437,7 @@ export async function getA2UStatusSummary(deps?: PiServiceDeps): Promise<{
   apiKeyConfigured: boolean;
   walletSeedConfigured: boolean;
   walletPublicKeyMasked: string;
-  testnetOnly: true;
+  testnetOnly: boolean;
   horizonUrl: string;
   uniqueCompletedUids: string[];
   uniqueCount: number;
@@ -1413,12 +1464,13 @@ export async function getA2UStatusSummary(deps?: PiServiceDeps): Promise<{
     new Set(payments.filter((p) => p.status === 'completed').map((p) => p.recipientUid))
   );
 
+  const netCfg = getActiveNetworkConfig();
   return {
     apiKeyConfigured,
     walletSeedConfigured: Boolean(seed),
     walletPublicKeyMasked,
-    testnetOnly: true,
-    horizonUrl: PI_TESTNET_HORIZON_URL,
+    testnetOnly: netCfg.sandbox,
+    horizonUrl: netCfg.horizonUrl,
     uniqueCompletedUids,
     uniqueCount: uniqueCompletedUids.length,
     targetCount: 5,
@@ -1615,10 +1667,11 @@ export async function sendPiA2UPayment(
     const fromAddress = String(created?.from_address || '').trim() || undefined;
     const remoteNetwork = String(created?.network || '').trim();
 
-    if (remoteNetwork && remoteNetwork !== 'Pi Testnet') {
+    const netCfg = getActiveNetworkConfig();
+    if (remoteNetwork && remoteNetwork !== netCfg.networkName) {
       record.paymentId = paymentId || undefined;
       record.status = 'failed';
-      record.error = `Blocked non-Testnet payment network "${remoteNetwork}". Testnet only is enforced.`;
+      record.error = `Blocked mismatched payment network "${remoteNetwork}" on ${netCfg.networkName} deployment.`;
       record.updatedAt = nowTimestamp();
       db.a2uPayments.unshift(record);
       saveDb(db);
@@ -1659,7 +1712,7 @@ export async function sendPiA2UPayment(
 
     record.paymentId = paymentId;
     record.toAddress = toAddress;
-    record.network = remoteNetwork || 'Pi Testnet';
+    record.network = remoteNetwork || netCfg.networkName;
     record.status = 'created';
     record.updatedAt = nowTimestamp();
     db.a2uPayments.unshift(record);

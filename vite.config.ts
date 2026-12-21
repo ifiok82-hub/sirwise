@@ -11,7 +11,7 @@ export default defineConfig(() => {
       tailwindcss(),
       VitePWA({
         registerType: 'autoUpdate',
-        includeAssets: ['sirwise-logo.png', 'validation-key.txt', 'pi-app-validation.txt'],
+        includeAssets: ['sirwise-logo.png', 'pi-app-validation.txt'],
         manifest: {
           id: '/',
           name: 'SIRWISE Global Digital Hub',
@@ -82,8 +82,18 @@ export default defineConfig(() => {
       emptyOutDir: true,
     },
     define: {
-      'process.env.PI_TESTNET_ENABLED': JSON.stringify(process.env.PI_TESTNET_ENABLED ?? 'true'),
-      'process.env.VALIDATION_KEY': JSON.stringify(process.env.VALIDATION_KEY ?? 'f1d2fd990366c6095405cabec435395ab465da166fa9a20d93eb95175cafee6ef988eddcf245344be1f69b19b70712896cd5ce371bf0a8da46ff77f0b5000bc1')
+      'process.env.NEXT_PUBLIC_PI_SANDBOX': JSON.stringify(
+        process.env.NEXT_PUBLIC_PI_SANDBOX ?? process.env.VITE_PI_SANDBOX ?? 'true'
+      ),
+      'process.env.VITE_PI_SANDBOX': JSON.stringify(
+        process.env.VITE_PI_SANDBOX ?? process.env.NEXT_PUBLIC_PI_SANDBOX ?? 'true'
+      ),
+      'process.env.PI_TESTNET_ENABLED': JSON.stringify(
+        process.env.PI_TESTNET_ENABLED ??
+          process.env.NEXT_PUBLIC_PI_SANDBOX ??
+          process.env.VITE_PI_SANDBOX ??
+          'true'
+      ),
     },
     resolve: {
       alias: {

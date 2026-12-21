@@ -701,4 +701,117 @@ test('A2U payout executes create -> Testnet blockchain -> complete, blocks doubl
   assert.equal(createCalls[0].body?.payment?.payment_type, 'app_to_user');
 });
 
+test('/api/pi?action=validation-key returns VALIDATION_KEY env as plain text and falls back to public/validation-key.txt', async () => {
+  const prevValKey = process.env.VALIDATION_KEY;
+  const createMockRes = () => {
+    let statusCode = 200;
+    let payload: unknown;
+    const headers: Record<string, string | string[]> = {};
+    const res: any = {
+      setHeader(name: string, val: string | string[]) {
+        headers[name.toLowerCase()] = val;
+        return res;
+      },
+      status(code: number) {
+        statusCode = code;
+        return res;
+      },
+      json(data: unknown) {
+        payload = data;
+      },
+      send(data: unknown) {
+        payload = data;
+      },
+    };
+    return { res, read: () => ({ statusCode, payload, headers }) };
+  };
 
+  try {
+    process.env.VALIDATION_KEY = 'env-validation-key-12345';
+    const envRes = createMockRes();
+    await piHandler({ method: 'GET', query: { action: 'validation-key' }, headers: {} } as any, envRes.res);
+    assert.equal(envRes.read().statusCode, 200);
+    assert.match(String(envRes.read().headers['content-type']), /^text\/plain/i);
+    assert.equal(envRes.read().payload, 'env-validation-key-12345');
+
+    delete process.env.VALIDATION_KEY;
+    const fallbackRes = createMockRes();
+    await piHandler({ method: 'GET', query: { action: 'validation-key' }, headers: {} } as any, fallbackRes.res);
+    assert.equal(fallbackRes.read().statusCode, 200);
+    assert.match(String(fallbackRes.read().headers['content-type']), /^text\/plain/i);
+    const expectedFile = fs.readFileSync(path.resolve(process.cwd(), 'public', 'validation-key.txt'), 'utf-8').trim();
+    assert.equal(fallbackRes.read().payload, expectedFile);
+    assert.equal(String(fallbackRes.read().payload).toLowerCase().includes('<html'), false);
+  } finally {
+    if (prevValKey === undefined) delete process.env.VALIDATION_KEY;
+    else process.env.VALIDATION_KEY = prevValKey;
+  }
+});
+
+test('approvePiPayment uses PI_API_KEY when PI_NETWORK_API_KEY is unset and CORS allows all 4 SIRWISE origins', async () => {
+  const prevNet = process.env.PI_NETWORK_API_KEY;
+  const prevApi = process.env.PI_API_KEY;
+  delete process.env.PI_NETWORK_API_KEY;
+  process.env.PI_API_KEY = TEST_ONLY_KEY;
+
+  try {
+    const store = createMemoryStore();
+    const seenAuthHeaders: string[] = [];
+    const paymentMap: Record<string, PiPlatformPayment> = {
+      pay_pi_api_key_1: {
+        identifier: 'pay_pi_api_key_1',
+        user_uid: 'uid_testnet_1',
+        amount: 5,
+        direction: 'user_to_app',
+        network: 'Pi Testnet',
+        metadata: { productId: 'prod-ebook-sovereign' },
+        status: { developer_approved: false, transaction_verified: false, developer_completed: false },
+        transaction: null,
+      },
+    };
+    const baseFetch = createMockPiFetch(paymentMap, []);
+    const fetchImpl = (async (input: RequestInfo | URL, init?: RequestInit) => {
+      seenAuthHeaders.push(String((init?.headers as Record<string, string>)?.Authorization || ''));
+      return baseFetch(input, init);
+    }) as typeof fetch;
+
+    const approveRes = await approvePiPayment(
+      { paymentId: 'pay_pi_api_key_1', expectedUserUid: 'uid_testnet_1', productIdHint: 'prod-ebook-sovereign' },
+      { fetchImpl, getDb: store.getDb, saveDb: store.saveDb, getProducts: getProductsList }
+    );
+    assert.equal(approveRes.httpStatus, 200);
+    assert.equal(approveRes.body.status, 'APPROVED');
+    assert.equal(seenAuthHeaders[0], `Key ${TEST_ONLY_KEY}`);
+
+    const origins = [
+      'https://sirwise.vercel.app',
+      'https://sirwise-testnet.vercel.app',
+      'https://sirwise5491.pinet.com',
+      'https://sirwisexa1186.pinet.com',
+    ];
+    for (const origin of origins) {
+      let statusCode = 200;
+      const headers: Record<string, string | string[]> = {};
+      const res: any = {
+        setHeader(name: string, val: string | string[]) {
+          headers[name.toLowerCase()] = val;
+          return res;
+        },
+        status(code: number) {
+          statusCode = code;
+          return res;
+        },
+        json() {},
+        send() {},
+      };
+      await piHandler({ method: 'OPTIONS', query: {}, headers: { origin } } as any, res);
+      assert.equal(statusCode, 204);
+      assert.equal(headers['access-control-allow-origin'], origin);
+    }
+  } finally {
+    if (prevNet === undefined) delete process.env.PI_NETWORK_API_KEY;
+    else process.env.PI_NETWORK_API_KEY = prevNet;
+    if (prevApi === undefined) delete process.env.PI_API_KEY;
+    else process.env.PI_API_KEY = prevApi;
+  }
+});
