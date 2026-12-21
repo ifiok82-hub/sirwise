@@ -169,14 +169,61 @@ export default function App() {
 
   const isAdmin = currentUser.role === 'admin' || currentUser.email.toLowerCase() === 'goyedagosmessenterprise@gmail.com';
 
-  // Admin and inactivity lockout tracking
+  // Admin and inactivity lockout tracking (Bearer token held strictly in React memory)
   const [adminPassword, setAdminPassword] = useState('');
+  const [adminPasswordConfirm, setAdminPasswordConfirm] = useState('');
+  const [adminSetupRequired, setAdminSetupRequired] = useState(false);
+  const [isSubmittingAdminAuth, setIsSubmittingAdminAuth] = useState(false);
+  const [adminToken, setAdminToken] = useState<string | null>(null);
   const [adminError, setAdminError] = useState('');
   const [adminPanelOpen, setAdminPanelOpen] = useState(false);
   const [adminLoggedIn, setAdminLoggedIn] = useState(false);
-  const [adminActiveTab, setAdminActiveTab] = useState<'transactions' | 'users' | 'products' | 'fraud' | 'logs'>('transactions');
+  const [adminActiveTab, setAdminActiveTab] = useState<'a2u' | 'transactions' | 'users' | 'products' | 'fraud' | 'logs'>('a2u');
   const [inactivityTimer, setInactivityTimer] = useState(180); // 3 minutes lockout
   const timerRef = useRef<NodeJS.Timeout | null>(null);
+
+  // Admin App-to-User (A2U) Testnet payout states
+  const [a2uRecipientUid, setA2uRecipientUid] = useState('');
+  const [a2uAmount, setA2uAmount] = useState('0.1');
+  const [a2uMemo, setA2uMemo] = useState('SIRWISE A2U test reward');
+  const [isSendingA2u, setIsSendingA2u] = useState(false);
+  const a2uSendLockRef = useRef(false);
+  const [a2uCopiedUid, setA2uCopiedUid] = useState(false);
+  const [a2uResult, setA2uResult] = useState<{
+    success: boolean;
+    status: string;
+    paymentId?: string;
+    txid?: string;
+    recipientUid?: string;
+    toAddress?: string;
+    amount?: number;
+    memo?: string;
+    error?: string;
+    idempotent?: boolean;
+  } | null>(null);
+  const [a2uStatus, setA2uStatus] = useState<{
+    apiKeyConfigured: boolean;
+    walletSeedConfigured: boolean;
+    walletPublicKeyMasked: string;
+    testnetOnly: boolean;
+    horizonUrl: string;
+    uniqueCompletedUids: string[];
+    uniqueCount: number;
+    targetCount: number;
+    payments: Array<{
+      id: string;
+      paymentId?: string;
+      txid?: string;
+      recipientUid: string;
+      toAddress?: string;
+      amount: number;
+      memo: string;
+      status: string;
+      error?: string;
+      createdAt: string;
+    }>;
+  } | null>(null);
+  const [isLoadingA2uStatus, setIsLoadingA2uStatus] = useState(false);
 
   // Server data states for Admin Panel
   const [adminUsers, setAdminUsers] = useState<VerifiedUserRecord[]>([]);
@@ -1095,12 +1142,32 @@ export default function App() {
     setTimeout(() => setLogoTaps(0), 3000);
   };
 
-  // Fetch admin records from server
-  const fetchAdminRecords = () => {
+  // Check whether Admin Password env or claimed credential exists
+  useEffect(() => {
+    if (!adminPanelOpen || adminLoggedIn) return;
+    fetch(`${API_BASE}/pi?action=admin-auth-status`)
+      .then((res) => res.json())
+      .then((data) => {
+        setAdminSetupRequired(Boolean(data?.setupRequired));
+      })
+      .catch(() => {});
+  }, [adminPanelOpen, adminLoggedIn]);
+
+  // Fetch admin records from server (Bearer token protected)
+  const fetchAdminRecords = (tokenOverride?: string) => {
+    const token = tokenOverride || adminToken;
+    if (!token) return;
     setIsLoadingAdminRecords(true);
-    fetch(`${API_BASE}/pi?action=admin-records`)
+    fetch(`${API_BASE}/pi?action=admin-records`, {
+      headers: { Authorization: `Bearer ${token}` },
+    })
       .then(res => {
-        if (!res.ok) throw new Error("Unauthorized access");
+        if (res.status === 401) {
+          setAdminLoggedIn(false);
+          setAdminToken(null);
+          throw new Error("Unauthorized access");
+        }
+        if (!res.ok) throw new Error("Failed loading records");
         return res.json();
       })
       .then(data => {
@@ -1116,11 +1183,35 @@ export default function App() {
       });
   };
 
-  useEffect(() => {
-    if (adminLoggedIn) {
-      fetchAdminRecords();
+  const fetchA2UStatus = async (tokenOverride?: string) => {
+    const token = tokenOverride || adminToken;
+    if (!token) return;
+    setIsLoadingA2uStatus(true);
+    try {
+      const res = await fetch(`${API_BASE}/pi?action=a2u-status`, {
+        headers: { Authorization: `Bearer ${token}` },
+      });
+      if (res.status === 401) {
+        setAdminLoggedIn(false);
+        setAdminToken(null);
+        return;
+      }
+      const data = await res.json().catch(() => null);
+      if (res.ok && data?.success) {
+        setA2uStatus(data);
+      }
+    } catch {
+    } finally {
+      setIsLoadingA2uStatus(false);
     }
-  }, [adminLoggedIn]);
+  };
+
+  useEffect(() => {
+    if (adminLoggedIn && adminToken) {
+      fetchAdminRecords(adminToken);
+      fetchA2UStatus(adminToken);
+    }
+  }, [adminLoggedIn, adminToken]);
 
   // Inactivity Admin Session Lockout (3 Minutes)
   useEffect(() => {
@@ -1132,6 +1223,7 @@ export default function App() {
         setInactivityTimer(prev => {
           if (prev <= 1) {
             setAdminLoggedIn(false);
+            setAdminToken(null);
             setAdminError("Administrative session auto-locked due to 3 minutes of inactivity.");
             if (timerRef.current) clearInterval(timerRef.current);
             return 180;
@@ -1151,22 +1243,156 @@ export default function App() {
     }
   };
 
-  // Handle Admin Authorization (Password: Goye1967@)
-  const handleAdminLoginSubmit = (e: React.FormEvent) => {
+  // Server-side Admin Password verification (or first-run scrypt claim)
+  const handleAdminLoginSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (adminPassword === 'Goye1967@') {
+    if (isSubmittingAdminAuth) return;
+    setAdminError('');
+
+    if (adminSetupRequired) {
+      if (adminPassword.trim().length < 6) {
+        setAdminError("Choose an admin password with at least 6 characters.");
+        return;
+      }
+      if (adminPassword !== adminPasswordConfirm) {
+        setAdminError("Passwords do not match.");
+        return;
+      }
+    }
+
+    setIsSubmittingAdminAuth(true);
+    try {
+      const action = adminSetupRequired ? 'admin-claim-password' : 'admin-verify-pin';
+      const res = await fetch(`${API_BASE}/pi?action=${action}`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ action, password: adminPassword }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok || !data?.success || !data?.adminToken) {
+        if (data?.setupRequired) setAdminSetupRequired(true);
+        setAdminError(data?.error || "Access Denied. Incorrect Administrative Password.");
+        return;
+      }
+      setAdminToken(data.adminToken);
       setAdminLoggedIn(true);
+      setAdminSetupRequired(false);
       setAdminError('');
       setAdminPassword('');
-      fetchAdminRecords();
-    } else {
-      setAdminError("Access Denied. Incorrect Administrative PIN Passcode.");
+      setAdminPasswordConfirm('');
+      fetchAdminRecords(data.adminToken);
+      fetchA2UStatus(data.adminToken);
+    } catch {
+      setAdminError("Unable to reach admin verification server. Check network and retry.");
+    } finally {
+      setIsSubmittingAdminAuth(false);
     }
   };
 
   const handleAdminLogout = () => {
     setAdminLoggedIn(false);
+    setAdminToken(null);
     setAdminPassword('');
+    setAdminPasswordConfirm('');
+    setA2uStatus(null);
+    setA2uResult(null);
+  };
+
+  // Send Pi Testnet App-to-User (A2U) payout with synchronous double-tap guard
+  const handleSendA2UPayout = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (a2uSendLockRef.current || isSendingA2u) return;
+
+    if (!adminToken) {
+      setAdminLoggedIn(false);
+      setAdminError("Admin session expired. Unlock Admin Console again.");
+      return;
+    }
+
+    const cleanUid = a2uRecipientUid.trim();
+    if (!cleanUid || cleanUid.length < 3) {
+      setA2uResult({
+        success: false,
+        status: 'VALIDATION_ERROR',
+        error: 'Enter a signed-in Pi user UID first.',
+      });
+      return;
+    }
+
+    const parsedAmount = Number(a2uAmount);
+    if (!Number.isFinite(parsedAmount) || parsedAmount < 0.01 || parsedAmount > 10) {
+      setA2uResult({
+        success: false,
+        status: 'VALIDATION_ERROR',
+        recipientUid: cleanUid,
+        error: 'Amount must be between 0.01 and 10 Test-Pi.',
+      });
+      return;
+    }
+
+    const cleanMemo = (a2uMemo.trim() || 'SIRWISE A2U test reward').slice(0, 28);
+    const idempotencyKey =
+      typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function'
+        ? crypto.randomUUID()
+        : `a2u-${Date.now()}-${Math.random().toString(36).slice(2, 10)}`;
+
+    a2uSendLockRef.current = true;
+    setIsSendingA2u(true);
+    setA2uResult(null);
+
+    try {
+      const res = await fetch(`${API_BASE}/pi?action=a2u-send`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${adminToken}`,
+        },
+        body: JSON.stringify({
+          action: 'a2u-send',
+          uid: cleanUid,
+          amount: parsedAmount,
+          memo: cleanMemo,
+          idempotencyKey,
+          initiatedBy: piAuthUser?.username ? `@${piAuthUser.username}` : 'ADMINISTRATOR',
+        }),
+      });
+
+      const data = await res.json().catch(() => ({}));
+      if (res.status === 401) {
+        setAdminLoggedIn(false);
+        setAdminToken(null);
+        setAdminError("Admin session expired. Unlock Admin Console again.");
+        return;
+      }
+
+      setA2uResult({
+        success: Boolean(res.ok && data?.success),
+        status: String(data?.status || (res.ok ? 'COMPLETED' : 'FAILED')),
+        paymentId: data?.paymentId,
+        txid: data?.txid,
+        recipientUid: data?.recipientUid || cleanUid,
+        toAddress: data?.toAddress,
+        amount: data?.amount ?? parsedAmount,
+        memo: data?.memo ?? cleanMemo,
+        error: data?.error,
+        idempotent: Boolean(data?.idempotent),
+      });
+
+      await fetchA2UStatus(adminToken);
+      fetchAdminRecords(adminToken);
+    } catch (err: any) {
+      setA2uResult({
+        success: false,
+        status: 'NETWORK_ERROR',
+        recipientUid: cleanUid,
+        amount: parsedAmount,
+        memo: cleanMemo,
+        error: err?.message || 'Network error calling A2U endpoint.',
+      });
+    } finally {
+      a2uSendLockRef.current = false;
+      setIsSendingA2u(false);
+    }
   };
 
   // Handle Chat Submit with AI Professor
@@ -1371,7 +1597,7 @@ export default function App() {
       {/* MAIN CONTAINER */}
       <main className="flex-grow w-full max-w-7xl mx-auto px-4 py-8">
 
-        {/* 1. ADMINISTRATIVE DASHBOARD (Password Goye1967@) */}
+        {/* 1. ADMINISTRATIVE DASHBOARD (Server-Verified ADMIN_PASSWORD) */}
         {adminPanelOpen ? (
           <div className="bg-zinc-950 border border-[#FFD700]/30 rounded-2xl p-6 shadow-2xl relative">
             
@@ -1411,33 +1637,56 @@ export default function App() {
             </div>
 
             {!adminLoggedIn ? (
-              /* PIN Login */
+              /* Server-Verified Admin Password Login (or First-Run Claim) */
               <div className="max-w-md mx-auto py-12 text-center font-mono">
                 <div className="w-14 h-14 bg-yellow-500/10 border border-[#FFD700]/30 rounded-full flex items-center justify-center mx-auto mb-4 text-[#FFD700]">
                   <Lock className="w-6 h-6" />
                 </div>
-                <h3 className="text-lg font-bold text-white mb-1">Administrative Gateway Locked</h3>
-                <p className="text-xs text-slate-400 mb-6">Enter PIN passcode (Goye1967@) to manage audit records.</p>
+                <h3 className="text-lg font-bold text-white mb-1">
+                  {adminSetupRequired ? 'First-Run Admin Password Setup' : 'Administrative Gateway Locked'}
+                </h3>
+                <p className="text-xs text-slate-400 mb-6">
+                  {adminSetupRequired
+                    ? 'Set an admin password to protect Admin A2U Testnet payouts and compliance logs (overridden automatically when ADMIN_PASSWORD env is set).'
+                    : 'Enter your server-configured ADMIN_PASSWORD to unlock App-to-User payouts and audit records.'}
+                </p>
 
                 <form onSubmit={handleAdminLoginSubmit} className="space-y-4">
                   <input 
                     type="password"
                     value={adminPassword}
                     onChange={(e) => setAdminPassword(e.target.value)}
-                    aria-label="Enter Administrative PIN"
+                    aria-label="Enter Admin Password"
+                    placeholder={adminSetupRequired ? 'Create admin password (min 6 chars)' : 'Enter admin password'}
                     className="w-full text-center px-4 py-3 bg-black border border-zinc-800 rounded-xl focus:border-[#FFD700] outline-none text-white text-sm"
                     required
                   />
+                  {adminSetupRequired && (
+                    <input 
+                      type="password"
+                      value={adminPasswordConfirm}
+                      onChange={(e) => setAdminPasswordConfirm(e.target.value)}
+                      aria-label="Confirm Admin Password"
+                      placeholder="Confirm admin password"
+                      className="w-full text-center px-4 py-3 bg-black border border-zinc-800 rounded-xl focus:border-[#FFD700] outline-none text-white text-sm"
+                      required
+                    />
+                  )}
                   {adminError && (
-                    <p className="text-xs text-red-400 font-mono bg-red-500/10 py-2 rounded-lg">
+                    <p className="text-xs text-red-400 font-mono bg-red-500/10 py-2 px-3 rounded-lg">
                       {adminError}
                     </p>
                   )}
                   <button 
                     type="submit"
-                    className="w-full py-3 bg-[#FFD700] hover:bg-yellow-400 text-black font-black text-xs uppercase rounded-xl transition"
+                    disabled={isSubmittingAdminAuth}
+                    className="w-full py-3 bg-[#FFD700] hover:bg-yellow-400 disabled:opacity-60 text-black font-black text-xs uppercase rounded-xl transition"
                   >
-                    Unlock Administrative Console
+                    {isSubmittingAdminAuth
+                      ? 'Verifying...'
+                      : adminSetupRequired
+                        ? 'Save Password & Unlock Console'
+                        : 'Unlock Administrative Console'}
                   </button>
                 </form>
               </div>
@@ -1448,6 +1697,7 @@ export default function App() {
                 {/* Admin Navigation Tabs */}
                 <div className="flex flex-wrap gap-2 border-b border-zinc-850 pb-3">
                   {[
+                    { id: 'a2u', label: `A2U Rewards (${a2uStatus?.uniqueCount ?? 0}/5)` },
                     { id: 'transactions', label: 'Transactions' },
                     { id: 'users', label: 'Users' },
                     { id: 'products', label: 'Products' },
@@ -1471,18 +1721,20 @@ export default function App() {
                 {/* KPI Metrics */}
                 <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
                   <div className="bg-black p-4 rounded-xl border border-zinc-850">
+                    <span className="text-[10px] text-slate-500 uppercase block">Mainnet A2U Requirement</span>
+                    <span className={`text-xl font-bold ${(a2uStatus?.uniqueCount ?? 0) >= 5 ? 'text-emerald-400' : 'text-[#FFD700]'}`}>
+                      {a2uStatus?.uniqueCount ?? 0} / 5 Wallets
+                    </span>
+                  </div>
+                  <div className="bg-black p-4 rounded-xl border border-zinc-850">
                     <span className="text-[10px] text-slate-500 uppercase block">Active Unlocked</span>
                     <span className="text-xl font-bold text-emerald-400">
                       {verifiedUnlockedIds.length} Packages
                     </span>
                   </div>
                   <div className="bg-black p-4 rounded-xl border border-zinc-850">
-                    <span className="text-[10px] text-slate-500 uppercase block">Fraud / Anomaly</span>
-                    <span className="text-xl font-bold text-emerald-400">0.00% Clean</span>
-                  </div>
-                  <div className="bg-black p-4 rounded-xl border border-zinc-850">
                     <span className="text-[10px] text-slate-500 uppercase block">Pi Testnet Sandbox</span>
-                    <span className="text-xl font-bold text-purple-400">10/10 Verified</span>
+                    <span className="text-xl font-bold text-purple-400">Testnet Only</span>
                   </div>
                   <div className="bg-black p-4 rounded-xl border border-zinc-850">
                     <span className="text-[10px] text-slate-500 uppercase block">Compliance Charter</span>
@@ -1490,10 +1742,273 @@ export default function App() {
                   </div>
                 </div>
 
+                {/* Tab: App-to-User (A2U) Testnet Rewards Panel */}
+                {adminActiveTab === 'a2u' && (
+                  <div className="space-y-5">
+                    {/* Signed-In Pioneer Identity + A2U Server Readiness */}
+                    <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+                      <div className="bg-black p-4 rounded-xl border border-zinc-800 space-y-2.5">
+                        <div className="flex items-center justify-between">
+                          <span className="text-[10px] text-[#FFD700] uppercase font-bold">
+                            Signed-In Pi User (Pi Browser Session)
+                          </span>
+                          <button
+                            type="button"
+                            onClick={() => authenticateWithPi(true, ['username'])}
+                            disabled={isPiAuthenticating}
+                            className="px-2.5 py-1 rounded bg-zinc-900 hover:bg-zinc-800 border border-zinc-700 text-[10px] text-slate-200 font-bold uppercase"
+                          >
+                            {isPiAuthenticating ? 'Refreshing...' : 'Refresh Pi Sign-In'}
+                          </button>
+                        </div>
+                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-[11px]">
+                          <div className="p-2.5 rounded-lg bg-zinc-950 border border-zinc-900">
+                            <span className="text-[9px] text-slate-500 uppercase block">Pi Username</span>
+                            <span className="text-white font-bold break-all">
+                              {piAuthUser?.username ? `@${piAuthUser.username}` : 'Not signed in'}
+                            </span>
+                          </div>
+                          <div className="p-2.5 rounded-lg bg-zinc-950 border border-zinc-900">
+                            <span className="text-[9px] text-slate-500 uppercase block">Pi App UID</span>
+                            <span className="text-emerald-400 font-bold break-all">
+                              {piAuthUser?.uid || 'Open in Pi Browser to load UID'}
+                            </span>
+                          </div>
+                        </div>
+                        {piAuthUser?.uid && (
+                          <div className="flex flex-wrap gap-2 pt-1">
+                            <button
+                              type="button"
+                              onClick={() => setA2uRecipientUid(piAuthUser.uid)}
+                              className="px-3 py-1.5 rounded-lg bg-[#FFD700]/15 hover:bg-[#FFD700]/25 border border-[#FFD700]/40 text-[#FFD700] text-[10px] font-bold uppercase"
+                            >
+                              Use Signed-In UID as Recipient
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => {
+                                try {
+                                  navigator.clipboard?.writeText(piAuthUser.uid);
+                                  setA2uCopiedUid(true);
+                                  setTimeout(() => setA2uCopiedUid(false), 2000);
+                                } catch {}
+                              }}
+                              className="px-3 py-1.5 rounded-lg bg-zinc-900 hover:bg-zinc-800 border border-zinc-700 text-slate-200 text-[10px] font-bold uppercase"
+                            >
+                              {a2uCopiedUid ? 'UID Copied' : 'Copy UID'}
+                            </button>
+                          </div>
+                        )}
+                      </div>
+
+                      <div className="bg-black p-4 rounded-xl border border-zinc-800 space-y-2.5">
+                        <div className="flex items-center justify-between">
+                          <span className="text-[10px] text-[#FFD700] uppercase font-bold">
+                            Paired Testnet A2U Environment
+                          </span>
+                          <button
+                            type="button"
+                            onClick={() => fetchA2UStatus()}
+                            disabled={isLoadingA2uStatus}
+                            className="text-[10px] text-[#FFD700] hover:underline uppercase font-bold"
+                          >
+                            {isLoadingA2uStatus ? 'Checking...' : 'Refresh Status'}
+                          </button>
+                        </div>
+                        <div className="grid grid-cols-2 gap-2 text-[11px]">
+                          <div className="p-2.5 rounded-lg bg-zinc-950 border border-zinc-900">
+                            <span className="text-[9px] text-slate-500 uppercase block">PI_API_KEY</span>
+                            <span className={a2uStatus?.apiKeyConfigured ? 'text-emerald-400 font-bold' : 'text-red-400 font-bold'}>
+                              {a2uStatus?.apiKeyConfigured ? 'Configured (Server)' : 'Missing on Server'}
+                            </span>
+                          </div>
+                          <div className="p-2.5 rounded-lg bg-zinc-950 border border-zinc-900">
+                            <span className="text-[9px] text-slate-500 uppercase block">PI_WALLET_SEED</span>
+                            <span className={a2uStatus?.walletSeedConfigured ? 'text-emerald-400 font-bold' : 'text-red-400 font-bold'}>
+                              {a2uStatus?.walletSeedConfigured
+                                ? `Configured (${a2uStatus.walletPublicKeyMasked || 'Seed'})`
+                                : 'Missing on Server'}
+                            </span>
+                          </div>
+                        </div>
+                        <div className="text-[10px] text-slate-400">
+                          Horizon: <span className="text-slate-200">{a2uStatus?.horizonUrl || 'https://api.testnet.minepi.com'}</span> • Unique Wallets: <strong className="text-white">{a2uStatus?.uniqueCount ?? 0} / 5</strong>
+                        </div>
+                      </div>
+                    </div>
+
+                    {/* Send 0.1 Test-Pi Form */}
+                    <form onSubmit={handleSendA2UPayout} className="bg-black p-5 rounded-xl border border-[#FFD700]/30 space-y-4">
+                      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-zinc-900 pb-3">
+                        <div>
+                          <div className="text-white font-bold uppercase text-xs">
+                            Send App-to-User (A2U) Test-Pi Reward
+                          </div>
+                          <div className="text-slate-400 text-[10px] mt-0.5">
+                            Creates Pi Platform A2U payment, signs & submits to Pi Testnet blockchain, and completes with txid.
+                          </div>
+                        </div>
+                        <span className="px-2.5 py-1 rounded bg-purple-500/10 border border-purple-500/30 text-purple-300 text-[10px] font-bold uppercase shrink-0">
+                          Test-Pi Only
+                        </span>
+                      </div>
+
+                      <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
+                        <div className="md:col-span-1">
+                          <label className="text-[10px] text-slate-400 block mb-1 uppercase">Recipient Pi UID</label>
+                          <input
+                            type="text"
+                            value={a2uRecipientUid}
+                            onChange={(e) => setA2uRecipientUid(e.target.value)}
+                            aria-label="Recipient Pi UID"
+                            placeholder="Paste signed-in Pioneer UID"
+                            className="w-full px-3 py-2.5 bg-zinc-950 border border-zinc-800 rounded-lg text-white text-xs focus:border-[#FFD700] outline-none"
+                            required
+                          />
+                        </div>
+                        <div>
+                          <label className="text-[10px] text-slate-400 block mb-1 uppercase">Amount (Test-Pi)</label>
+                          <input
+                            type="number"
+                            step="0.01"
+                            min="0.01"
+                            max="10"
+                            value={a2uAmount}
+                            onChange={(e) => setA2uAmount(e.target.value)}
+                            aria-label="A2U Amount Test-Pi"
+                            className="w-full px-3 py-2.5 bg-zinc-950 border border-zinc-800 rounded-lg text-white text-xs focus:border-[#FFD700] outline-none"
+                            required
+                          />
+                        </div>
+                        <div>
+                          <label className="text-[10px] text-slate-400 block mb-1 uppercase">Memo (max 28 chars)</label>
+                          <input
+                            type="text"
+                            maxLength={28}
+                            value={a2uMemo}
+                            onChange={(e) => setA2uMemo(e.target.value)}
+                            aria-label="A2U Memo"
+                            className="w-full px-3 py-2.5 bg-zinc-950 border border-zinc-800 rounded-lg text-white text-xs focus:border-[#FFD700] outline-none"
+                            required
+                          />
+                        </div>
+                      </div>
+
+                      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                        <span className="text-[10px] text-slate-400">
+                          Send to 5 different signed-in Pi UIDs so each Pioneer can claim in Pi Wallet.
+                        </span>
+                        <button
+                          type="submit"
+                          disabled={isSendingA2u}
+                          className="px-5 py-2.5 bg-[#FFD700] hover:bg-yellow-400 disabled:opacity-60 disabled:cursor-not-allowed text-black font-black text-xs uppercase rounded-xl transition shrink-0 flex items-center justify-center gap-2"
+                        >
+                          <Send className="w-3.5 h-3.5" />
+                          <span>{isSendingA2u ? 'Submitting A2U Transaction...' : 'Send Test-Pi (A2U)'}</span>
+                        </button>
+                      </div>
+
+                      {a2uResult && (
+                        <div
+                          className={`p-4 rounded-xl border text-[11px] space-y-1.5 ${
+                            a2uResult.success
+                              ? 'bg-emerald-950/30 border-emerald-500/40 text-emerald-200'
+                              : 'bg-red-950/40 border-red-500/40 text-red-200'
+                          }`}
+                        >
+                          <div className="flex items-center justify-between gap-2 font-bold uppercase">
+                            <span>Status: {a2uResult.status}</span>
+                            {a2uResult.idempotent && <span className="text-[10px]">Duplicate Prevented</span>}
+                          </div>
+                          {a2uResult.recipientUid && (
+                            <div>Recipient UID: <span className="text-white break-all">{a2uResult.recipientUid}</span></div>
+                          )}
+                          {a2uResult.paymentId && (
+                            <div>paymentId: <span className="text-white break-all">{a2uResult.paymentId}</span></div>
+                          )}
+                          {a2uResult.txid && (
+                            <div>txid: <span className="text-white break-all">{a2uResult.txid}</span></div>
+                          )}
+                          {a2uResult.toAddress && (
+                            <div>Wallet Address: <span className="text-white break-all">{a2uResult.toAddress}</span></div>
+                          )}
+                          {a2uResult.error && (
+                            <div className="text-red-300 font-semibold pt-1">Error: {a2uResult.error}</div>
+                          )}
+                        </div>
+                      )}
+                    </form>
+
+                    {/* Recent A2U Sends Log */}
+                    <div className="bg-black rounded-xl border border-zinc-850 overflow-x-auto">
+                      <div className="p-3 border-b border-zinc-850 flex justify-between items-center">
+                        <span className="font-bold text-white uppercase">
+                          A2U Testnet Payout Ledger ({a2uStatus?.uniqueCount ?? 0} / 5 Unique Wallets Completed)
+                        </span>
+                        <button
+                          type="button"
+                          onClick={() => fetchA2UStatus()}
+                          className="text-[10px] text-[#FFD700] hover:underline"
+                        >
+                          Refresh Ledger
+                        </button>
+                      </div>
+                      <table className="w-full text-left text-[11px]">
+                        <thead className="bg-zinc-900 text-slate-400 uppercase text-[9px] border-b border-zinc-850">
+                          <tr>
+                            <th className="p-3">Time</th>
+                            <th className="p-3">Recipient UID</th>
+                            <th className="p-3">Amount</th>
+                            <th className="p-3">paymentId / txid</th>
+                            <th className="p-3">Status / Error</th>
+                          </tr>
+                        </thead>
+                        <tbody className="divide-y divide-zinc-900 text-slate-300">
+                          {(!a2uStatus?.payments || a2uStatus.payments.length === 0) ? (
+                            <tr>
+                              <td colSpan={5} className="p-4 text-center text-slate-500">
+                                No A2U payouts sent yet in this session.
+                              </td>
+                            </tr>
+                          ) : (
+                            a2uStatus.payments.map((row) => (
+                              <tr key={row.id} className="hover:bg-zinc-900/50 align-top">
+                                <td className="p-3 text-slate-400 whitespace-nowrap">{row.createdAt}</td>
+                                <td className="p-3 text-white font-bold break-all max-w-[160px]">{row.recipientUid}</td>
+                                <td className="p-3 text-[#FFD700] whitespace-nowrap">{row.amount} Test-Pi</td>
+                                <td className="p-3 text-[10px] space-y-1 max-w-[240px] break-all">
+                                  <div><span className="text-slate-500">PID:</span> {row.paymentId || '—'}</div>
+                                  <div><span className="text-slate-500">TXID:</span> {row.txid || '—'}</div>
+                                </td>
+                                <td className="p-3 text-[10px] max-w-[220px]">
+                                  <span
+                                    className={`px-2 py-0.5 rounded font-bold uppercase inline-block ${
+                                      row.status === 'completed'
+                                        ? 'bg-emerald-500/15 text-emerald-400 border border-emerald-500/30'
+                                        : row.status === 'failed'
+                                          ? 'bg-red-500/15 text-red-400 border border-red-500/30'
+                                          : 'bg-amber-500/15 text-amber-300 border border-amber-500/30'
+                                    }`}
+                                  >
+                                    {row.status}
+                                  </span>
+                                  {row.error && (
+                                    <div className="text-red-400 mt-1 break-words">{row.error}</div>
+                                  )}
+                                </td>
+                              </tr>
+                            ))
+                          )}
+                        </tbody>
+                      </table>
+                    </div>
+                  </div>
+                )}
+
                 {/* Admin-Only Pi Testnet Payment Test Button */}
                 <div className="bg-black p-4 rounded-xl border border-[#FFD700]/30 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
                   <div>
-                    <div className="text-white font-bold uppercase text-xs">Admin Pi Testnet Payment Diagnostic</div>
+                    <div className="text-white font-bold uppercase text-xs">Admin Pi Testnet Payment Diagnostic (U2A)</div>
                     <div className="text-slate-400 text-[10px] mt-0.5">
                       Runs 1 Test-Pi payment against https://api.testnet.minepi.com without affecting live storefront unlocks.
                     </div>
@@ -1515,7 +2030,7 @@ export default function App() {
                   <div className="bg-black rounded-xl border border-zinc-850 overflow-x-auto">
                     <div className="p-3 border-b border-zinc-850 flex justify-between items-center">
                       <span className="font-bold text-white uppercase">User Transactions & Registrations</span>
-                      <button onClick={fetchAdminRecords} className="text-[10px] text-[#FFD700] hover:underline">
+                      <button type="button" onClick={() => fetchAdminRecords()} className="text-[10px] text-[#FFD700] hover:underline">
                         Refresh Records
                       </button>
                     </div>
@@ -1659,7 +2174,7 @@ export default function App() {
                   onClick={() => navigateTo('/admin')}
                   className="px-4 py-2 bg-[#FFD700]/10 hover:bg-[#FFD700]/20 text-[#FFD700] border border-[#FFD700]/30 font-bold text-xs rounded-xl font-montserrat uppercase transition"
                 >
-                  Administrative Console (Goye1967@)
+                  Admin Console & A2U Payouts
                 </button>
               </div>
             </div>
@@ -2410,8 +2925,8 @@ export default function App() {
                 </button>
               </li>
               <li>
-                <button onClick={() => navigateTo('/admin')} className="text-zinc-500 hover:text-slate-300 text-[10px] transition">
-                  → Administrative Console (Goye1967@)
+                <button onClick={() => navigateTo('/admin')} className="text-zinc-400 hover:text-[#FFD700] text-[10px] transition">
+                  → Admin Console & A2U Payouts
                 </button>
               </li>
             </ul>

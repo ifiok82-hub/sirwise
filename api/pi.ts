@@ -15,6 +15,12 @@ import {
   verifyRecordedPayment,
   parseCookieHeader,
   applyPiCors,
+  getAdminAuthStatus,
+  claimAdminPassword,
+  verifyAdminLogin,
+  verifyAdminBearerToken,
+  sendPiA2UPayment,
+  getA2UStatusSummary,
 } from './_pi.js';
 
 const APP_STUDIO_LOGIN_URL =
@@ -39,7 +45,11 @@ function getAction(req: ApiRequest): string {
   if (urlPath.endsWith('/verify-payment') || urlPath.endsWith('/verify')) return 'verify-payment';
   if (urlPath.endsWith('/records')) return 'admin-records';
   if (urlPath.endsWith('/verify-pin')) return 'admin-verify-pin';
+  if (urlPath.endsWith('/auth-status')) return 'admin-auth-status';
+  if (urlPath.endsWith('/claim-password')) return 'admin-claim-password';
   if (urlPath.endsWith('/status')) return 'admin-user-status';
+  if (urlPath.endsWith('/a2u-send')) return 'a2u-send';
+  if (urlPath.endsWith('/a2u-status')) return 'a2u-status';
 
   return '';
 }
@@ -231,12 +241,18 @@ export default async function handler(req: ApiRequest, res: ApiResponse) {
 
       case 'config': {
         const configured = Boolean((process.env.PI_NETWORK_API_KEY || '').trim());
+        const a2uApiConfigured = Boolean(
+          (process.env.PI_API_KEY || '').trim() || (process.env.PI_NETWORK_API_KEY || '').trim()
+        );
+        const walletSeedConfigured = Boolean((process.env.PI_WALLET_SEED || '').trim());
         res.status(200).json({
           SYSTEM_MODE: 'VERIFICATION_ONLY',
           PLATFORM: 'SIRWISE Global Digital Hub',
           CHARTER: 'RC BN3583778',
           PI_TESTNET_ENABLED: true,
           PI_NETWORK_API_KEY_CONFIGURED: configured,
+          PI_API_KEY_CONFIGURED: a2uApiConfigured,
+          PI_WALLET_SEED_CONFIGURED: walletSeedConfigured,
           VALIDATION_KEY:
             process.env.VALIDATION_KEY ||
             'f1d2fd990366c6095405cabec435395ab465da166fa9a20d93eb95175cafee6ef988eddcf245344be1f69b19b70712896cd5ce371bf0a8da46ff77f0b5000bc1',
@@ -303,7 +319,27 @@ export default async function handler(req: ApiRequest, res: ApiResponse) {
         return;
       }
 
+      case 'admin-auth-status': {
+        res.status(200).json(getAdminAuthStatus());
+        return;
+      }
+
+      case 'admin-claim-password': {
+        if (req.method !== 'POST') {
+          res.status(405).json({ success: false, error: 'Method not allowed' });
+          return;
+        }
+        const result = claimAdminPassword({ password: body.password });
+        res.status(result.httpStatus).json(result.body);
+        return;
+      }
+
       case 'admin-records': {
+        const authHeader = typeof req.headers?.authorization === 'string' ? req.headers.authorization : '';
+        if (!verifyAdminBearerToken(authHeader)) {
+          res.status(401).json({ success: false, error: 'Admin authorization required.' });
+          return;
+        }
         const db = getDatabase();
         res.status(200).json({
           users: db.users,
@@ -318,18 +354,19 @@ export default async function handler(req: ApiRequest, res: ApiResponse) {
           res.status(405).json({ success: false, error: 'Method not allowed' });
           return;
         }
-        const expectedPin = process.env.ADMIN_PIN || 'Goye1967@';
-        if (body.pin === expectedPin) {
-          res.status(200).json({ success: true });
-        } else {
-          res.status(401).json({ success: false, error: 'Access Denied. Incorrect pin credentials.' });
-        }
+        const result = verifyAdminLogin({ password: body.password ?? body.pin });
+        res.status(result.httpStatus).json(result.body);
         return;
       }
 
       case 'admin-user-status': {
         if (req.method !== 'POST') {
           res.status(405).json({ success: false, error: 'Method not allowed' });
+          return;
+        }
+        const authHeader = typeof req.headers?.authorization === 'string' ? req.headers.authorization : '';
+        if (!verifyAdminBearerToken(authHeader)) {
+          res.status(401).json({ success: false, error: 'Admin authorization required.' });
           return;
         }
         const { userId, status } = body;
@@ -357,10 +394,43 @@ export default async function handler(req: ApiRequest, res: ApiResponse) {
         return;
       }
 
+      case 'a2u-status': {
+        const authHeader = typeof req.headers?.authorization === 'string' ? req.headers.authorization : '';
+        if (!verifyAdminBearerToken(authHeader)) {
+          res.status(401).json({ success: false, error: 'Admin authorization required.' });
+          return;
+        }
+        const summary = await getA2UStatusSummary();
+        res.status(200).json({ success: true, ...summary });
+        return;
+      }
+
+      case 'a2u-send': {
+        if (req.method !== 'POST') {
+          res.status(405).json({ success: false, error: 'Method not allowed' });
+          return;
+        }
+        const authHeader = typeof req.headers?.authorization === 'string' ? req.headers.authorization : '';
+        if (!verifyAdminBearerToken(authHeader)) {
+          res.status(401).json({ success: false, status: 'UNAUTHORIZED', error: 'Admin authorization required.' });
+          return;
+        }
+        const result = await sendPiA2UPayment({
+          uid: body.uid,
+          amount: body.amount,
+          memo: body.memo,
+          idempotencyKey: body.idempotencyKey,
+          initiatedBy: body.initiatedBy,
+        });
+        res.status(result.httpStatus).json(result.body);
+        return;
+      }
+
       default: {
         res.status(400).json({
           success: false,
-          error: 'Missing or unsupported action. Use action: approve | complete | cancel | incomplete | config | products | chat | verify-payment | admin-records.',
+          error:
+            'Missing or unsupported action. Use action: approve | complete | cancel | incomplete | config | products | chat | verify-payment | admin-records | a2u-send | a2u-status.',
         });
       }
     }

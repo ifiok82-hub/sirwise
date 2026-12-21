@@ -7,6 +7,7 @@ import {
   getProductsList,
   type DatabaseSchema,
   type PiPaymentRecord,
+  type PiA2UPaymentRecord,
 } from './_store.js';
 
 export const PI_PLATFORM_API_BASE = 'https://api.minepi.com';
@@ -40,6 +41,14 @@ export interface PiServiceDeps {
   saveDb?: (db: DatabaseSchema) => void;
   getProducts?: typeof getProductsList;
   apiKey?: string;
+  walletSeed?: string;
+  submitBlockchainTx?: (params: {
+    paymentId: string;
+    toAddress: string;
+    fromAddress?: string;
+    amount: number;
+    seed: string;
+  }) => Promise<string>;
 }
 
 export interface PiActionResult {
@@ -1055,4 +1064,735 @@ export async function authorizeProductDownload(
     filePath,
     actor: authorizedActor,
   };
+}
+
+// ---------------------------------------------------------------------------
+// Admin Authentication (Env password + first-run scrypt claim + Bearer token)
+// ---------------------------------------------------------------------------
+
+const EPHEMERAL_ADMIN_SECRET = crypto.randomBytes(32).toString('hex');
+
+function getAdminEnvPassword(): string {
+  return String(process.env.ADMIN_PASSWORD || process.env.ADMIN_PIN || '').trim();
+}
+
+function getAdminSigningSecret(): string {
+  const candidates = [
+    process.env.ADMIN_SESSION_SECRET,
+    process.env.DOWNLOAD_TOKEN_SECRET,
+    process.env.PI_API_KEY,
+    process.env.PI_NETWORK_API_KEY,
+  ];
+  for (const c of candidates) {
+    const val = String(c || '').trim();
+    if (val && !isMissingApiKey(val)) return val;
+  }
+  return EPHEMERAL_ADMIN_SECRET;
+}
+
+function timingSafeTextEqual(a: string, b: string): boolean {
+  const hashA = crypto.createHash('sha256').update(a, 'utf8').digest();
+  const hashB = crypto.createHash('sha256').update(b, 'utf8').digest();
+  return crypto.timingSafeEqual(hashA, hashB);
+}
+
+export function issueAdminBearerToken(): string {
+  const payload = Buffer.from(
+    JSON.stringify({
+      role: 'admin',
+      iat: Date.now(),
+      exp: Date.now() + 30 * 60 * 1000,
+    }),
+    'utf8'
+  ).toString('base64url');
+  const sig = crypto
+    .createHmac('sha256', getAdminSigningSecret())
+    .update(payload)
+    .digest('base64url');
+  return `${payload}.${sig}`;
+}
+
+export function verifyAdminBearerToken(authHeader?: string): boolean {
+  const raw = String(authHeader || '').trim();
+  if (!raw.toLowerCase().startsWith('bearer ')) return false;
+  const token = raw.slice(7).trim();
+  const parts = token.split('.');
+  if (parts.length !== 2) return false;
+  const [payload, sig] = parts;
+  if (!payload || !sig) return false;
+
+  const expectedSig = crypto
+    .createHmac('sha256', getAdminSigningSecret())
+    .update(payload)
+    .digest('base64url');
+  const sigBuf = Buffer.from(sig);
+  const expBuf = Buffer.from(expectedSig);
+  if (sigBuf.length !== expBuf.length || !crypto.timingSafeEqual(sigBuf, expBuf)) {
+    return false;
+  }
+
+  try {
+    const parsed = JSON.parse(Buffer.from(payload, 'base64url').toString('utf8'));
+    return parsed?.role === 'admin' && Number(parsed?.exp || 0) > Date.now();
+  } catch {
+    return false;
+  }
+}
+
+export function getAdminAuthStatus(deps?: Pick<PiServiceDeps, 'getDb'>): {
+  configuredViaEnv: boolean;
+  claimed: boolean;
+  setupRequired: boolean;
+} {
+  const configuredViaEnv = getAdminEnvPassword().length > 0;
+  const db = (deps?.getDb || getDatabase)();
+  const claimed = Boolean(db.adminCredential?.salt && db.adminCredential?.hash);
+  return {
+    configuredViaEnv,
+    claimed,
+    setupRequired: !configuredViaEnv && !claimed,
+  };
+}
+
+export function claimAdminPassword(
+  input: { password?: string },
+  deps?: Pick<PiServiceDeps, 'getDb' | 'saveDb'>
+): PiActionResult {
+  const status = getAdminAuthStatus(deps);
+  if (status.configuredViaEnv || status.claimed) {
+    return {
+      httpStatus: 409,
+      body: { success: false, error: 'Admin password has already been configured.' },
+    };
+  }
+
+  const password = String(input.password || '');
+  if (password.trim().length < 6) {
+    return {
+      httpStatus: 400,
+      body: { success: false, error: 'Choose an admin password with at least 6 characters.' },
+    };
+  }
+
+  const salt = crypto.randomBytes(16).toString('hex');
+  const hash = crypto.scryptSync(password, salt, 64).toString('hex');
+  const getDb = deps?.getDb || getDatabase;
+  const saveDb = deps?.saveDb || saveDatabase;
+  const db = getDb();
+  const ts = nowTimestamp();
+
+  db.adminCredential = { salt, hash, claimedAt: ts };
+  db.auditLogs = db.auditLogs || [];
+  db.auditLogs.unshift({
+    id: `AL-${Date.now()}`,
+    action: 'Admin console password claimed and hashed via scrypt.',
+    timestamp: ts,
+    user: 'ADMINISTRATOR',
+    severity: 'info',
+  });
+  saveDb(db);
+
+  const adminToken = issueAdminBearerToken();
+  return {
+    httpStatus: 200,
+    body: {
+      success: true,
+      adminToken,
+      expiresInSeconds: 1800,
+    },
+  };
+}
+
+export function verifyAdminLogin(
+  input: { password?: string },
+  deps?: Pick<PiServiceDeps, 'getDb'>
+): PiActionResult {
+  const candidate = String(input.password || '');
+  const envPass = getAdminEnvPassword();
+  const db = (deps?.getDb || getDatabase)();
+
+  if (!envPass && !db.adminCredential?.hash) {
+    return {
+      httpStatus: 401,
+      body: {
+        success: false,
+        setupRequired: true,
+        error: 'Admin password is not set yet. Complete initial setup first.',
+      },
+    };
+  }
+
+  if (!candidate) {
+    return { httpStatus: 401, body: { success: false, error: 'Admin password is required.' } };
+  }
+
+  let matched = false;
+  if (envPass) {
+    matched = timingSafeTextEqual(candidate, envPass);
+  } else if (db.adminCredential?.salt && db.adminCredential?.hash) {
+    const derived = crypto.scryptSync(candidate, db.adminCredential.salt, 64);
+    const expected = Buffer.from(db.adminCredential.hash, 'hex');
+    matched = derived.length === expected.length && crypto.timingSafeEqual(derived, expected);
+  }
+
+  if (!matched) {
+    return {
+      httpStatus: 401,
+      body: { success: false, error: 'Access Denied. Incorrect admin password.' },
+    };
+  }
+
+  const adminToken = issueAdminBearerToken();
+  return {
+    httpStatus: 200,
+    body: {
+      success: true,
+      adminToken,
+      expiresInSeconds: 1800,
+    },
+  };
+}
+
+// ---------------------------------------------------------------------------
+// App-to-User (A2U) Testnet Payouts (Mainnet 5-wallet requirement)
+// ---------------------------------------------------------------------------
+
+export const PI_TESTNET_HORIZON_URL = 'https://api.testnet.minepi.com';
+export const PI_TESTNET_PASSPHRASE = 'Pi Testnet';
+
+const inFlightA2uKeys = new Set<string>();
+const inFlightA2uUids = new Set<string>();
+
+function resolveA2UApiKey(deps?: PiServiceDeps): string {
+  if (deps && typeof deps.apiKey === 'string') return deps.apiKey.trim();
+  const primary = String(process.env.PI_API_KEY || '').trim();
+  if (primary && !isMissingApiKey(primary)) return primary;
+  const fallback = String(process.env.PI_NETWORK_API_KEY || '').trim();
+  if (fallback && !isMissingApiKey(fallback)) return fallback;
+  return '';
+}
+
+function resolveWalletSeed(deps?: PiServiceDeps): string {
+  if (deps && typeof deps.walletSeed === 'string') return deps.walletSeed.trim();
+  const raw = String(process.env.PI_WALLET_SEED || '').trim();
+  const lower = raw.toLowerCase();
+  if (!raw || lower.includes('replace_me') || lower.includes('your_server_only')) {
+    return '';
+  }
+  return raw;
+}
+
+function derivePiRawSeedFromMnemonic(mnemonic: string): Buffer {
+  const normalized = mnemonic.normalize('NFKD').toLowerCase().replace(/\s+/g, ' ').trim();
+  const bip39Seed = crypto.pbkdf2Sync(normalized, 'mnemonic', 2048, 64, 'sha512');
+
+  let node = crypto.createHmac('sha512', 'ed25519 seed').update(bip39Seed).digest();
+  let key = node.subarray(0, 32);
+  let chainCode = node.subarray(32, 64);
+
+  const pathIndices = [0x80000000 + 44, 0x80000000 + 314159, 0x80000000 + 0];
+  for (const idx of pathIndices) {
+    const data = Buffer.alloc(37);
+    data[0] = 0x00;
+    key.copy(data, 1);
+    data.writeUInt32BE(idx >>> 0, 33);
+    node = crypto.createHmac('sha512', chainCode).update(data).digest();
+    key = node.subarray(0, 32);
+    chainCode = node.subarray(32, 64);
+  }
+  return Buffer.from(key);
+}
+
+function deriveKeypairFromSeed(
+  seed: string,
+  KeypairCtor: {
+    fromSecret: (s: string) => any;
+    fromRawEd25519Seed: (b: Buffer) => any;
+  }
+) {
+  const trimmed = seed.trim();
+  if (/^S[A-Z2-7]{55}$/.test(trimmed)) {
+    return KeypairCtor.fromSecret(trimmed);
+  }
+  const words = trimmed.split(/\s+/).filter(Boolean);
+  if (words.length >= 12) {
+    const rawSeed = derivePiRawSeedFromMnemonic(trimmed);
+    return KeypairCtor.fromRawEd25519Seed(rawSeed);
+  }
+  throw new Error('Invalid PI_WALLET_SEED format. Expected Stellar secret seed (S...) or 24-word wallet passphrase.');
+}
+
+function extractHorizonError(err: any): string {
+  const codes = err?.response?.data?.extras?.result_codes;
+  if (codes) {
+    const txCode = codes.transaction || '';
+    const opCodes = Array.isArray(codes.operations) ? codes.operations.join(', ') : '';
+    return `Pi Testnet blockchain rejected tx (${[txCode, opCodes].filter(Boolean).join(': ')})`;
+  }
+  const detail = err?.response?.data?.detail || err?.response?.data?.title;
+  if (detail) return `Pi Testnet blockchain error: ${String(detail).slice(0, 200)}`;
+  return `Pi Testnet blockchain submission failed: ${err?.message || 'unknown error'}`;
+}
+
+async function submitA2UTransactionDefault(params: {
+  paymentId: string;
+  toAddress: string;
+  fromAddress?: string;
+  amount: number;
+  seed: string;
+}): Promise<string> {
+  const { Horizon, Keypair, TransactionBuilder, Operation, Asset, Memo } = await import(
+    '@stellar/stellar-sdk'
+  );
+  const keypair = deriveKeypairFromSeed(params.seed, Keypair);
+  const sourcePublicKey = keypair.publicKey();
+
+  if (params.fromAddress && params.fromAddress !== sourcePublicKey) {
+    throw new Error(
+      `Wallet seed public address (${sourcePublicKey.slice(0, 6)}...${sourcePublicKey.slice(-5)}) does not match app sender wallet (${params.fromAddress.slice(0, 6)}...${params.fromAddress.slice(-5)})`
+    );
+  }
+
+  const server = new Horizon.Server(PI_TESTNET_HORIZON_URL);
+  const account = await server.loadAccount(sourcePublicKey);
+  const baseFee = await server.fetchBaseFee().catch(() => 100000);
+  const effectiveFee = Math.max(Number(baseFee) || 100000, 100000);
+
+  const tx = new TransactionBuilder(account, {
+    fee: String(effectiveFee),
+    networkPassphrase: PI_TESTNET_PASSPHRASE,
+  })
+    .addOperation(
+      Operation.payment({
+        destination: params.toAddress,
+        asset: Asset.native(),
+        amount: Number(params.amount).toFixed(7),
+      })
+    )
+    .addMemo(Memo.text(params.paymentId))
+    .setTimeout(180)
+    .build();
+
+  tx.sign(keypair);
+  const result = await server.submitTransaction(tx);
+  const txid = String((result as any)?.hash || '').trim();
+  if (!txid) {
+    throw new Error('Pi Testnet blockchain did not return a transaction hash (txid)');
+  }
+  return txid;
+}
+
+export async function getA2UStatusSummary(deps?: PiServiceDeps): Promise<{
+  apiKeyConfigured: boolean;
+  walletSeedConfigured: boolean;
+  walletPublicKeyMasked: string;
+  testnetOnly: true;
+  horizonUrl: string;
+  uniqueCompletedUids: string[];
+  uniqueCount: number;
+  targetCount: number;
+  payments: PiA2UPaymentRecord[];
+}> {
+  const apiKeyConfigured = !isMissingApiKey(resolveA2UApiKey(deps));
+  const seed = resolveWalletSeed(deps);
+  let walletPublicKeyMasked = '';
+  if (seed) {
+    try {
+      const { Keypair } = await import('@stellar/stellar-sdk');
+      const kp = deriveKeypairFromSeed(seed, Keypair);
+      const pub = kp.publicKey();
+      walletPublicKeyMasked = `${pub.slice(0, 5)}...${pub.slice(-5)}`;
+    } catch {
+      walletPublicKeyMasked = 'Invalid seed format';
+    }
+  }
+
+  const db = (deps?.getDb || getDatabase)();
+  const payments = Array.isArray(db.a2uPayments) ? db.a2uPayments : [];
+  const uniqueCompletedUids = Array.from(
+    new Set(payments.filter((p) => p.status === 'completed').map((p) => p.recipientUid))
+  );
+
+  return {
+    apiKeyConfigured,
+    walletSeedConfigured: Boolean(seed),
+    walletPublicKeyMasked,
+    testnetOnly: true,
+    horizonUrl: PI_TESTNET_HORIZON_URL,
+    uniqueCompletedUids,
+    uniqueCount: uniqueCompletedUids.length,
+    targetCount: 5,
+    payments: payments.slice(0, 50),
+  };
+}
+
+export async function sendPiA2UPayment(
+  input: {
+    uid?: string;
+    amount?: number | string;
+    memo?: string;
+    idempotencyKey?: string;
+    initiatedBy?: string;
+  },
+  deps?: PiServiceDeps
+): Promise<PiActionResult> {
+  const recipientUid = String(input.uid || '').trim();
+  if (!recipientUid || recipientUid.length < 3 || recipientUid.length > 128 || /\s/.test(recipientUid)) {
+    return {
+      httpStatus: 400,
+      body: { success: false, status: 'FAILED', error: 'Enter a valid signed-in recipient Pi UID.' },
+    };
+  }
+
+  const rawAmount = input.amount === undefined || input.amount === '' ? 0.1 : Number(input.amount);
+  if (!Number.isFinite(rawAmount) || rawAmount < 0.01 || rawAmount > 10) {
+    return {
+      httpStatus: 400,
+      body: {
+        success: false,
+        status: 'FAILED',
+        error: 'Testnet A2U amount must be between 0.01 and 10 Test-Pi.',
+      },
+    };
+  }
+  const amount = Math.round(rawAmount * 1e7) / 1e7;
+
+  const memoRaw = String(input.memo || 'SIRWISE A2U test reward').trim() || 'SIRWISE A2U test reward';
+  const memo = memoRaw.slice(0, 28);
+  const idempotencyKey =
+    String(input.idempotencyKey || '').trim() ||
+    `a2u-${Date.now()}-${crypto.randomBytes(6).toString('hex')}`;
+
+  const apiKey = resolveA2UApiKey(deps);
+  if (isMissingApiKey(apiKey)) {
+    return {
+      httpStatus: 500,
+      body: { success: false, status: 'FAILED', error: 'Server PI_API_KEY is not configured.' },
+    };
+  }
+
+  const walletSeed = resolveWalletSeed(deps);
+  if (!walletSeed) {
+    return {
+      httpStatus: 500,
+      body: { success: false, status: 'FAILED', error: 'Server PI_WALLET_SEED is not configured.' },
+    };
+  }
+
+  const fetchImpl = deps?.fetchImpl || fetch;
+  const getDb = deps?.getDb || getDatabase;
+  const saveDb = deps?.saveDb || saveDatabase;
+
+  const db = getDb();
+  db.a2uPayments = db.a2uPayments || [];
+
+  // Idempotent replay protection: never create duplicate payment for same idempotencyKey
+  const existing = db.a2uPayments.find((p) => p.idempotencyKey === idempotencyKey);
+  if (existing && existing.status !== 'failed') {
+    return {
+      httpStatus: 200,
+      body: {
+        success: true,
+        idempotent: true,
+        status: existing.status.toUpperCase(),
+        paymentId: existing.paymentId,
+        txid: existing.txid,
+        recipientUid: existing.recipientUid,
+        toAddress: existing.toAddress,
+        amount: existing.amount,
+        memo: existing.memo,
+        network: existing.network || 'Pi Testnet',
+      },
+    };
+  }
+
+  if (inFlightA2uKeys.has(idempotencyKey) || inFlightA2uUids.has(recipientUid)) {
+    return {
+      httpStatus: 409,
+      body: {
+        success: false,
+        status: 'DUPLICATE_BLOCKED',
+        error: 'A payout for this request is already in progress. Please wait for completion.',
+      },
+    };
+  }
+
+  inFlightA2uKeys.add(idempotencyKey);
+  inFlightA2uUids.add(recipientUid);
+
+  const ts = nowTimestamp();
+  const record: PiA2UPaymentRecord = {
+    id: `A2U-${Date.now()}-${crypto.randomBytes(3).toString('hex')}`,
+    idempotencyKey,
+    recipientUid,
+    amount,
+    memo,
+    network: 'Pi Testnet',
+    status: 'creating',
+    createdAt: ts,
+    updatedAt: ts,
+  };
+
+  try {
+    // Step 1: POST https://api.minepi.com/v2/payments (payment_type app_to_user)
+    const basePaymentPayload = {
+      payment_type: 'app_to_user',
+      amount,
+      memo,
+      metadata: {
+        type: 'a2u_reward',
+        source: 'sirwise_admin',
+        isTestnet: true,
+        idempotencyKey,
+      },
+      uid: recipientUid,
+    };
+
+    let createRes: Response;
+    try {
+      createRes = await fetchWithTimeout(
+        fetchImpl,
+        `${PI_PLATFORM_API_BASE}/v2/payments`,
+        {
+          method: 'POST',
+          headers: {
+            Authorization: `Key ${apiKey}`,
+            'Content-Type': 'application/json',
+          },
+          body: JSON.stringify({ payment: basePaymentPayload }),
+        },
+        8500
+      );
+
+      // Compatibility fallback if Pi Platform API schema rejects extra `payment_type` key
+      if (createRes.status === 400 || createRes.status === 422) {
+        const peekText = await createRes.clone().text().catch(() => '');
+        if (/payment_type|unpermitted|unknown/i.test(peekText)) {
+          const { payment_type: _ignored, ...standardPayload } = basePaymentPayload;
+          createRes = await fetchWithTimeout(
+            fetchImpl,
+            `${PI_PLATFORM_API_BASE}/v2/payments`,
+            {
+              method: 'POST',
+              headers: {
+                Authorization: `Key ${apiKey}`,
+                'Content-Type': 'application/json',
+              },
+              body: JSON.stringify({ payment: standardPayload }),
+            },
+            8500
+          );
+        }
+      }
+    } catch (err: any) {
+      record.status = 'failed';
+      record.error = `Pi Platform A2U create timed out or failed: ${err?.message || 'network error'}`;
+      record.updatedAt = nowTimestamp();
+      db.a2uPayments.unshift(record);
+      saveDb(db);
+      return {
+        httpStatus: 504,
+        body: { success: false, status: 'FAILED', recipientUid, amount, memo, error: record.error },
+      };
+    }
+
+    if (!createRes.ok) {
+      const errBody = await createRes.text().catch(() => '');
+      record.status = 'failed';
+      record.error = `Pi Platform A2U create failed (${createRes.status})${errBody ? `: ${errBody.slice(0, 220)}` : ''}`;
+      record.updatedAt = nowTimestamp();
+      db.a2uPayments.unshift(record);
+      saveDb(db);
+      return {
+        httpStatus: createRes.status >= 400 && createRes.status < 500 ? createRes.status : 502,
+        body: { success: false, status: 'FAILED', recipientUid, amount, memo, error: record.error },
+      };
+    }
+
+    const created: any = await createRes.json().catch(() => ({}));
+    const paymentId = String(created?.identifier || '').trim();
+    const toAddress = String(created?.to_address || '').trim();
+    const fromAddress = String(created?.from_address || '').trim() || undefined;
+    const remoteNetwork = String(created?.network || '').trim();
+
+    if (remoteNetwork && remoteNetwork !== 'Pi Testnet') {
+      record.paymentId = paymentId || undefined;
+      record.status = 'failed';
+      record.error = `Blocked non-Testnet payment network "${remoteNetwork}". Testnet only is enforced.`;
+      record.updatedAt = nowTimestamp();
+      db.a2uPayments.unshift(record);
+      saveDb(db);
+      return {
+        httpStatus: 403,
+        body: {
+          success: false,
+          status: 'BLOCKED',
+          paymentId: paymentId || undefined,
+          recipientUid,
+          amount,
+          memo,
+          error: record.error,
+        },
+      };
+    }
+
+    if (!paymentId || !toAddress) {
+      record.paymentId = paymentId || undefined;
+      record.status = 'failed';
+      record.error = 'Pi Platform did not return payment identifier and recipient to_address.';
+      record.updatedAt = nowTimestamp();
+      db.a2uPayments.unshift(record);
+      saveDb(db);
+      return {
+        httpStatus: 502,
+        body: {
+          success: false,
+          status: 'FAILED',
+          paymentId: paymentId || undefined,
+          recipientUid,
+          amount,
+          memo,
+          error: record.error,
+        },
+      };
+    }
+
+    record.paymentId = paymentId;
+    record.toAddress = toAddress;
+    record.network = remoteNetwork || 'Pi Testnet';
+    record.status = 'created';
+    record.updatedAt = nowTimestamp();
+    db.a2uPayments.unshift(record);
+    saveDb(db);
+
+    // Step 2: Sign and submit transaction to Pi Testnet Horizon blockchain
+    let txid = '';
+    try {
+      const submitFn = deps?.submitBlockchainTx || submitA2UTransactionDefault;
+      txid = await submitFn({
+        paymentId,
+        toAddress,
+        fromAddress,
+        amount,
+        seed: walletSeed,
+      });
+    } catch (err: any) {
+      const msg = extractHorizonError(err);
+      record.status = 'failed';
+      record.error = msg;
+      record.updatedAt = nowTimestamp();
+      saveDb(db);
+      return {
+        httpStatus: 502,
+        body: {
+          success: false,
+          status: 'BLOCKCHAIN_FAILED',
+          paymentId,
+          recipientUid,
+          toAddress,
+          amount,
+          memo,
+          error: msg,
+        },
+      };
+    }
+
+    record.txid = txid;
+    record.status = 'submitted';
+    record.updatedAt = nowTimestamp();
+    saveDb(db);
+
+    // Step 3: Complete payment on Pi Platform API with txid
+    let completeRes: Response;
+    try {
+      completeRes = await fetchWithTimeout(
+        fetchImpl,
+        `${PI_PLATFORM_API_BASE}/v2/payments/${encodeURIComponent(paymentId)}/complete`,
+        {
+          method: 'POST',
+          headers: {
+            Authorization: `Key ${apiKey}`,
+            'Content-Type': 'application/json',
+          },
+          body: JSON.stringify({ txid }),
+        },
+        8500
+      );
+    } catch (err: any) {
+      const msg = `Pi Platform A2U complete timed out after blockchain tx (${txid}): ${err?.message || 'network error'}`;
+      record.status = 'failed';
+      record.error = msg;
+      record.updatedAt = nowTimestamp();
+      saveDb(db);
+      return {
+        httpStatus: 504,
+        body: {
+          success: false,
+          status: 'COMPLETE_FAILED',
+          paymentId,
+          txid,
+          recipientUid,
+          toAddress,
+          amount,
+          memo,
+          error: msg,
+        },
+      };
+    }
+
+    if (!completeRes.ok) {
+      const errBody = await completeRes.text().catch(() => '');
+      const msg = `Pi Platform A2U complete failed (${completeRes.status})${errBody ? `: ${errBody.slice(0, 200)}` : ''}`;
+      record.status = 'failed';
+      record.error = msg;
+      record.updatedAt = nowTimestamp();
+      saveDb(db);
+      return {
+        httpStatus: 502,
+        body: {
+          success: false,
+          status: 'COMPLETE_FAILED',
+          paymentId,
+          txid,
+          recipientUid,
+          toAddress,
+          amount,
+          memo,
+          error: msg,
+        },
+      };
+    }
+
+    record.status = 'completed';
+    record.completedAt = nowTimestamp();
+    record.updatedAt = record.completedAt;
+    db.auditLogs = db.auditLogs || [];
+    db.auditLogs.unshift({
+      id: `AL-${Date.now()}`,
+      action: `Pi A2U Testnet payout completed: ${paymentId} (txid ${txid}) -> UID ${recipientUid} (${amount} Test-Pi).`,
+      timestamp: record.completedAt,
+      user: input.initiatedBy || 'ADMINISTRATOR',
+      severity: 'info',
+    });
+    saveDb(db);
+
+    return {
+      httpStatus: 200,
+      body: {
+        success: true,
+        status: 'COMPLETED',
+        paymentId,
+        txid,
+        recipientUid,
+        toAddress,
+        amount,
+        memo,
+        network: record.network,
+        completedAt: record.completedAt,
+      },
+    };
+  } finally {
+    inFlightA2uKeys.delete(idempotencyKey);
+    inFlightA2uUids.delete(recipientUid);
+  }
 }

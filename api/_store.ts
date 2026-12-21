@@ -38,6 +38,29 @@ export interface EntitlementRecord {
   grantedAt: string;
 }
 
+export interface PiA2UPaymentRecord {
+  id: string;
+  idempotencyKey: string;
+  paymentId?: string;
+  txid?: string;
+  recipientUid: string;
+  toAddress?: string;
+  amount: number;
+  memo: string;
+  network?: string;
+  status: 'creating' | 'created' | 'submitted' | 'completed' | 'failed';
+  error?: string;
+  createdAt: string;
+  updatedAt: string;
+  completedAt?: string;
+}
+
+export interface AdminCredentialRecord {
+  salt: string;
+  hash: string;
+  claimedAt: string;
+}
+
 export interface DatabaseSchema {
   users: Array<{
     id: string;
@@ -65,6 +88,8 @@ export interface DatabaseSchema {
   }>;
   piPayments?: PiPaymentRecord[];
   entitlements?: EntitlementRecord[];
+  a2uPayments?: PiA2UPaymentRecord[];
+  adminCredential?: AdminCredentialRecord;
 }
 
 const TMP_DB_FILE = '/tmp/sirwise-db.json';
@@ -88,6 +113,13 @@ function normalizeDb(parsed: Partial<DatabaseSchema>): DatabaseSchema {
     downloads: Array.isArray(parsed.downloads) ? parsed.downloads : [],
     piPayments: Array.isArray(parsed.piPayments) ? parsed.piPayments : [],
     entitlements: Array.isArray(parsed.entitlements) ? parsed.entitlements : [],
+    a2uPayments: Array.isArray(parsed.a2uPayments) ? parsed.a2uPayments : [],
+    adminCredential:
+      parsed.adminCredential &&
+      typeof parsed.adminCredential.salt === 'string' &&
+      typeof parsed.adminCredential.hash === 'string'
+        ? parsed.adminCredential
+        : undefined,
   };
 }
 

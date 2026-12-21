@@ -8,6 +8,12 @@ import {
   handleIncompletePiPayment,
   verifyRecordedPayment,
   authorizeProductDownload,
+  getAdminAuthStatus,
+  claimAdminPassword,
+  verifyAdminLogin,
+  verifyAdminBearerToken,
+  sendPiA2UPayment,
+  getA2UStatusSummary,
   type PiPlatformPayment,
 } from '../api/_pi.js';
 import piHandler from '../api/pi.js';
@@ -482,4 +488,217 @@ test('consolidated /api/pi handler dispatches config and products cleanly', asyn
   assert.equal(vercelCors.read().statusCode, 204);
   assert.equal(vercelCors.read().headers['access-control-allow-origin'], 'https://sirwise.vercel.app');
 });
+
+test('admin auth enforces scrypt first-run claim / env password and blocks unauthenticated A2U requests with 401', async () => {
+  const prevAdminPass = process.env.ADMIN_PASSWORD;
+  const prevAdminPin = process.env.ADMIN_PIN;
+  delete process.env.ADMIN_PASSWORD;
+  delete process.env.ADMIN_PIN;
+
+  try {
+    const store = createMemoryStore();
+    assert.equal(getAdminAuthStatus({ getDb: store.getDb }).setupRequired, true);
+
+    const claimed = claimAdminPassword(
+      { password: 'StrongTestPassword123' },
+      { getDb: store.getDb, saveDb: store.saveDb }
+    );
+    assert.equal(claimed.httpStatus, 200);
+    assert.ok(claimed.body.adminToken);
+    assert.equal(verifyAdminBearerToken(`Bearer ${claimed.body.adminToken}`), true);
+
+    // Second claim must be rejected (409)
+    const secondClaim = claimAdminPassword(
+      { password: 'AnotherPassword123' },
+      { getDb: store.getDb, saveDb: store.saveDb }
+    );
+    assert.equal(secondClaim.httpStatus, 409);
+
+    // Wrong password rejected (401)
+    const badLogin = verifyAdminLogin({ password: 'wrong-password' }, { getDb: store.getDb });
+    assert.equal(badLogin.httpStatus, 401);
+
+    // Env password overrides claimed password cleanly
+    process.env.ADMIN_PASSWORD = 'EnvOverridePassword!';
+    assert.equal(getAdminAuthStatus({ getDb: store.getDb }).configuredViaEnv, true);
+    const envLogin = verifyAdminLogin({ password: 'EnvOverridePassword!' }, { getDb: store.getDb });
+    assert.equal(envLogin.httpStatus, 200);
+    assert.ok(envLogin.body.adminToken);
+
+    // Unauthenticated /api/pi A2U calls fail closed with 401
+    const mockRes = () => {
+      let statusCode = 200;
+      let payload: any;
+      const res: any = {
+        setHeader: () => res,
+        status: (code: number) => {
+          statusCode = code;
+          return res;
+        },
+        json: (data: any) => {
+          payload = data;
+        },
+        send: (data: any) => {
+          payload = data;
+        },
+      };
+      return { res, read: () => ({ statusCode, payload }) };
+    };
+
+    const unauthStatus = mockRes();
+    await piHandler({ method: 'GET', query: { action: 'a2u-status' }, headers: {} } as any, unauthStatus.res);
+    assert.equal(unauthStatus.read().statusCode, 401);
+
+    const unauthSend = mockRes();
+    await piHandler(
+      {
+        method: 'POST',
+        query: { action: 'a2u-send' },
+        headers: {},
+        body: { uid: 'uid_test_1', amount: 0.1 },
+      } as any,
+      unauthSend.res
+    );
+    assert.equal(unauthSend.read().statusCode, 401);
+  } finally {
+    if (prevAdminPass === undefined) delete process.env.ADMIN_PASSWORD;
+    else process.env.ADMIN_PASSWORD = prevAdminPass;
+    if (prevAdminPin === undefined) delete process.env.ADMIN_PIN;
+    else process.env.ADMIN_PIN = prevAdminPin;
+  }
+});
+
+test('A2U payout executes create -> Testnet blockchain -> complete, blocks double-tap duplicates, enforces Testnet only, and tracks 5 unique wallets', async () => {
+  const store = createMemoryStore();
+  const calls: Array<{ method: string; url: string; auth: string; body?: any }> = [];
+  let seq = 0;
+
+  const mockFetch = (async (input: RequestInfo | URL, init?: RequestInit) => {
+    const url = String(input);
+    const method = (init?.method || 'GET').toUpperCase();
+    const auth = String((init?.headers as Record<string, string>)?.Authorization || '');
+    const parsedBody = typeof init?.body === 'string' ? JSON.parse(init.body) : undefined;
+    calls.push({ method, url, auth, body: parsedBody });
+
+    if (method === 'POST' && url.endsWith('/v2/payments')) {
+      const uid = parsedBody?.payment?.uid;
+      if (uid === 'uid_mainnet_blocked') {
+        return new Response(
+          JSON.stringify({
+            identifier: 'a2u_pay_mainnet',
+            to_address: 'GABCDEF1234567890',
+            amount: 0.1,
+            network: 'Pi Network',
+          }),
+          { status: 200 }
+        );
+      }
+      seq += 1;
+      return new Response(
+        JSON.stringify({
+          identifier: `a2u_pay_${seq}`,
+          to_address: `GDESTWALLET00000000000000000000000000000000000000000${seq}`,
+          amount: parsedBody?.payment?.amount ?? 0.1,
+          network: 'Pi Testnet',
+        }),
+        { status: 200 }
+      );
+    }
+
+    if (method === 'POST' && /\/v2\/payments\/[^/]+\/complete$/.test(url)) {
+      return new Response(
+        JSON.stringify({
+          status: { developer_completed: true },
+          transaction: { txid: parsedBody?.txid, verified: true },
+        }),
+        { status: 200 }
+      );
+    }
+
+    return new Response(JSON.stringify({ error: 'unexpected route' }), { status: 404 });
+  }) as typeof fetch;
+
+  let txCount = 0;
+  const mockSubmitTx = async ({ paymentId }: { paymentId: string }) => {
+    txCount += 1;
+    return `txid_testnet_${paymentId}_${txCount}`;
+  };
+
+  // Non-Testnet network must fail closed before blockchain submission
+  const mainnetBlocked = await sendPiA2UPayment(
+    { uid: 'uid_mainnet_blocked', amount: 0.1, memo: 'SIRWISE A2U test reward', idempotencyKey: 'k-mainnet' },
+    {
+      apiKey: TEST_ONLY_KEY,
+      walletSeed: 'SAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA',
+      fetchImpl: mockFetch,
+      submitBlockchainTx: mockSubmitTx,
+      getDb: store.getDb,
+      saveDb: store.saveDb,
+    }
+  );
+  assert.equal(mainnetBlocked.httpStatus, 403);
+  assert.equal(txCount, 0);
+
+  // Send 0.1 Test-Pi to 5 unique signed-in UIDs
+  for (let i = 1; i <= 5; i++) {
+    const res = await sendPiA2UPayment(
+      {
+        uid: `uid_pioneer_${i}`,
+        amount: 0.1,
+        memo: 'SIRWISE A2U test reward',
+        idempotencyKey: `idem-wallet-${i}`,
+      },
+      {
+        apiKey: TEST_ONLY_KEY,
+        walletSeed: 'SAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA',
+        fetchImpl: mockFetch,
+        submitBlockchainTx: mockSubmitTx,
+        getDb: store.getDb,
+        saveDb: store.saveDb,
+      }
+    );
+    assert.equal(res.httpStatus, 200);
+    assert.equal(res.body.success, true);
+    assert.equal(res.body.status, 'COMPLETED');
+    assert.equal(res.body.paymentId, `a2u_pay_${i}`);
+    assert.ok(String(res.body.txid).startsWith(`txid_testnet_a2u_pay_${i}_`));
+  }
+
+  // Double-tap replay with same idempotencyKey returns existing record without extra API/blockchain call
+  const dupReplay = await sendPiA2UPayment(
+    {
+      uid: 'uid_pioneer_1',
+      amount: 0.1,
+      memo: 'SIRWISE A2U test reward',
+      idempotencyKey: 'idem-wallet-1',
+    },
+    {
+      apiKey: TEST_ONLY_KEY,
+      walletSeed: 'SAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA',
+      fetchImpl: mockFetch,
+      submitBlockchainTx: mockSubmitTx,
+      getDb: store.getDb,
+      saveDb: store.saveDb,
+    }
+  );
+  assert.equal(dupReplay.httpStatus, 200);
+  assert.equal(dupReplay.body.idempotent, true);
+  assert.equal(dupReplay.body.paymentId, 'a2u_pay_1');
+  assert.equal(txCount, 5);
+
+  const summary = await getA2UStatusSummary({
+    apiKey: TEST_ONLY_KEY,
+    walletSeed: 'SAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA',
+    getDb: store.getDb,
+  });
+  assert.equal(summary.uniqueCount, 5);
+  assert.equal(summary.targetCount, 5);
+  assert.equal(summary.testnetOnly, true);
+
+  // Verify Authorization header used PI_API_KEY and payload included payment_type: 'app_to_user'
+  const createCalls = calls.filter((c) => c.url.endsWith('/v2/payments'));
+  assert.equal(createCalls[0].auth, `Key ${TEST_ONLY_KEY}`);
+  assert.equal(createCalls[0].body?.payment?.payment_type, 'app_to_user');
+});
+
 

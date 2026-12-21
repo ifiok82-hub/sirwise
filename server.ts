@@ -481,14 +481,10 @@ app.get('/downloads/:filename', async (req: Request, res: Response) => {
   }
 });
 
-// Endpoint to verify Admin Pin passcode
-app.post('/api/admin/verify-pin', (req: Request, res: Response) => {
-  const { pin } = req.body;
-  if (pin === 'Goye1967@') {
-    res.json({ success: true });
-  } else {
-    res.status(401).json({ success: false, error: 'Access Denied. Incorrect pin credentials.' });
-  }
+// Endpoint to verify Admin password via unified handler
+app.post('/api/admin/verify-pin', async (req: Request, res: Response) => {
+  (req.query as Record<string, any>).action = 'admin-verify-pin';
+  await piHandler(req as any, res as any);
 });
 
 app.get('/privacy', (req: Request, res: Response) => {
@@ -499,62 +495,22 @@ app.get('/terms-of-service', (req: Request, res: Response) => {
   res.send('<h1>Terms of Service</h1><p>SIRWISE Global Digital Hub (RC BN3583778) — Federal Republic of Nigeria. Support: goyedagosmessenterprise@gmail.com | WhatsApp: +2348033584736.</p>');
 });
 
-// Endpoint to query Admin compliance records from server database
-app.get('/api/admin/records', (req: Request, res: Response) => {
-  const db = getDatabase();
-  res.json({
-    users: db.users,
-    auditLogs: db.auditLogs,
-    downloads: db.downloads
-  });
+// Endpoint to query Admin compliance records from server database (Bearer gated)
+app.get('/api/admin/records', async (req: Request, res: Response) => {
+  (req.query as Record<string, any>).action = 'admin-records';
+  await piHandler(req as any, res as any);
 });
 
-// Endpoint to Approve or Revoke user's unlocked status instantly
-app.post('/api/admin/users/status', (req: Request, res: Response) => {
-  try {
-    const { userId, status } = req.body;
-    if (!userId || !['Verified', 'Revoked', 'Pending'].includes(status)) {
-      res.status(400).json({ success: false, error: 'Invalid parameters provided' });
-      return;
-    }
-
-    const db = getDatabase();
-    const user = db.users.find(u => u.id === userId);
-
-    if (!user) {
-      res.status(404).json({ success: false, error: 'User registration not found' });
-      return;
-    }
-
-    user.status = status;
-
-    const timestamp = new Date().toISOString().replace('T', ' ').substring(0, 19);
-    db.auditLogs.unshift({
-      id: `AL-${Date.now()}`,
-      action: `Administrator manually updated status of "${user.name}" (${user.email}) to ${status}.`,
-      timestamp,
-      user: 'ADMINISTRATOR',
-      severity: status === 'Revoked' ? 'warning' : 'info'
-    });
-
-    saveDatabase(db);
-    res.json({ success: true, message: `User status successfully updated to ${status}.` });
-  } catch (err: any) {
-    res.status(500).json({ success: false, error: err.message });
-  }
+// Endpoint to Approve or Revoke user's unlocked status instantly (Bearer gated)
+app.post('/api/admin/users/status', async (req: Request, res: Response) => {
+  (req.query as Record<string, any>).action = 'admin-user-status';
+  await piHandler(req as any, res as any);
 });
 
 // Clean dynamic config response
-app.get('/api/config', (req: Request, res: Response) => {
-  const configured = Boolean((process.env.PI_NETWORK_API_KEY || '').trim());
-  res.json({
-    SYSTEM_MODE: 'VERIFICATION_ONLY',
-    PLATFORM: 'SIRWISE Global Digital Hub',
-    CHARTER: 'RC BN3583778',
-    PI_TESTNET_ENABLED: true,
-    PI_NETWORK_API_KEY_CONFIGURED: configured,
-    VALIDATION_KEY: process.env.VALIDATION_KEY || 'f1d2fd990366c6095405cabec435395ab465da166fa9a20d93eb95175cafee6ef988eddcf245344be1f69b19b70712896cd5ce371bf0a8da46ff77f0b5000bc1'
-  });
+app.get('/api/config', async (req: Request, res: Response) => {
+  (req.query as Record<string, any>).action = 'config';
+  await piHandler(req as any, res as any);
 });
 
 // Configure development or production middleware
