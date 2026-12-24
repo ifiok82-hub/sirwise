@@ -23,6 +23,8 @@
     { "source": "/api/(.*)", "destination": "/api/$1" },
     { "source": "/validation-key.txt", "destination": "/api/pi?action=validation-key" },
     { "source": "/downloads/:file", "destination": "/api/download?file=:file" },
+    { "source": "/admin", "destination": "/index.html" },
+    { "source": "/admin/(.*)", "destination": "/index.html" },
     { "source": "/((?!api/|downloads/|pi-app-validation.txt|validation-key.txt|sitemap.xml).*)", "destination": "/index.html" }
   ],
   "headers": [

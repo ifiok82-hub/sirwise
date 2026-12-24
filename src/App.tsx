@@ -334,8 +334,10 @@ export default function App() {
   ]);
   const [isChatLoading, setIsChatLoading] = useState(false);
 
-  // Logo taps tracker for secret gateway trigger
+  // Logo taps tracker for secret gateway trigger (7 taps within 2s)
   const [logoTaps, setLogoTaps] = useState(0);
+  const logoTapCountRef = useRef(0);
+  const logoTapTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   // Pi Browser & App Studio Authenticated Identity (App Studio preferred when available, fallback to Pi.authenticate; username never shown publicly)
   const [piAuthUser, setPiAuthUser] = useState<{ uid: string; username: string } | null>(() => {
@@ -399,7 +401,7 @@ export default function App() {
     } else if (cleanPath === '/terms-of-service' || cleanPath === '/terms') {
       setCurrentTab('terms');
       setAdminPanelOpen(false);
-    } else if (cleanPath === '/admin') {
+    } else if (cleanPath === '/admin' || cleanPath.startsWith('/admin/')) {
       setAdminPanelOpen(true);
     } else if (cleanPath === '/courses') {
       setCurrentTab('marketplace');
@@ -1330,19 +1332,39 @@ export default function App() {
     }
   };
 
-  // Handle Logo Tap Secrets (5 fast taps opens admin console)
-  const handleLogoTap = () => {
-    setLogoTaps(prev => {
-      const next = prev + 1;
-      if (next >= 5) {
-        setAdminPanelOpen(true);
-        window.scrollTo({ top: 0, behavior: 'smooth' });
-        return 0;
-      }
-      return next;
-    });
-    setTimeout(() => setLogoTaps(0), 3000);
+  // Handle Logo Tap Trigger (7 fast taps within 2s opens Admin Console at /admin)
+  const handleLogoTap = (e: React.MouseEvent<HTMLElement>) => {
+    e.stopPropagation();
+    if (logoTapTimerRef.current) {
+      clearTimeout(logoTapTimerRef.current);
+      logoTapTimerRef.current = null;
+    }
+
+    const next = logoTapCountRef.current + 1;
+    if (next >= 7) {
+      logoTapCountRef.current = 0;
+      setLogoTaps(0);
+      navigateTo('/admin');
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+      return;
+    }
+
+    logoTapCountRef.current = next;
+    setLogoTaps(next);
+    logoTapTimerRef.current = setTimeout(() => {
+      logoTapCountRef.current = 0;
+      setLogoTaps(0);
+      logoTapTimerRef.current = null;
+    }, 2000);
   };
+
+  useEffect(() => {
+    return () => {
+      if (logoTapTimerRef.current) {
+        clearTimeout(logoTapTimerRef.current);
+      }
+    };
+  }, []);
 
   // Check whether Admin Password env or claimed credential exists
   useEffect(() => {
@@ -1829,9 +1851,18 @@ export default function App() {
       <header className="bg-[#0B132B]/95 backdrop-blur-md border-b border-[#FFD700]/20 py-3.5 px-4 sm:px-8 sticky top-0 z-50 shadow-xl">
         <div className="max-w-7xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-3">
           
-          {/* Logo (5 fast taps toggles Admin Desk) */}
-          <div 
+          {/* Logo (7 fast taps within 2s opens Admin Desk at /admin) */}
+          <div
+            role="button"
+            tabIndex={0}
+            data-logo-taps={logoTaps}
             onClick={handleLogoTap}
+            onKeyDown={(e) => {
+              if (e.key === 'Enter' || e.key === ' ') {
+                e.preventDefault();
+                handleLogoTap(e as unknown as React.MouseEvent<HTMLElement>);
+              }
+            }}
             className="cursor-pointer select-none transition-transform duration-200 active:scale-95 flex items-center gap-3 shrink-0"
             title="SIRWISE Global Digital Hub"
           >
@@ -1976,7 +2007,14 @@ export default function App() {
                   </div>
                 )}
                 <button
-                  onClick={() => setAdminPanelOpen(false)}
+                  onClick={() => {
+                    if (window.location.pathname.toLowerCase().startsWith('/admin')) {
+                      navigateTo('/');
+                    } else {
+                      setAdminPanelOpen(false);
+                    }
+                  }}
+                  aria-label="Close Administrative Console"
                   className="p-1.5 rounded-lg border border-zinc-800 text-slate-400 hover:text-white"
                 >
                   <X className="w-5 h-5" />
