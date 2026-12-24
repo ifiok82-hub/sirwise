@@ -23,6 +23,7 @@ import {
   getA2UStatusSummary,
   isPiSandboxMode,
   readValidationKeyText,
+  resolveApiKeyMeta,
 } from './_pi.js';
 
 const APP_STUDIO_LOGIN_URL =
@@ -257,10 +258,8 @@ export default async function handler(req: ApiRequest, res: ApiResponse) {
       }
 
       case 'config': {
-        const legacyKeyConfigured = Boolean((process.env.PI_NETWORK_API_KEY || '').trim());
-        const apiKeyConfigured = Boolean(
-          (process.env.PI_API_KEY || '').trim() || (process.env.PI_NETWORK_API_KEY || '').trim()
-        );
+        const keyMeta = resolveApiKeyMeta();
+        const apiKeyConfigured = keyMeta.envVar !== 'none';
         const walletSeedConfigured = Boolean((process.env.PI_WALLET_SEED || '').trim());
         const sandboxMode = isPiSandboxMode();
         res.status(200).json({
@@ -269,8 +268,12 @@ export default async function handler(req: ApiRequest, res: ApiResponse) {
           CHARTER: 'RC BN3583778',
           PI_TESTNET_ENABLED: sandboxMode,
           PI_SANDBOX_MODE: sandboxMode,
-          PI_NETWORK_API_KEY_CONFIGURED: apiKeyConfigured || legacyKeyConfigured,
+          PI_NETWORK_API_KEY_CONFIGURED: apiKeyConfigured,
           PI_API_KEY_CONFIGURED: apiKeyConfigured,
+          PI_API_KEY_SOURCE: keyMeta.envVar,
+          PI_API_KEY_LENGTH: keyMeta.keyLength,
+          PI_API_KEY_LAST4: keyMeta.keyLast4 || null,
+          PI_API_KEY_CONFLICT: Boolean(keyMeta.hasConflictingSecondary),
           PI_WALLET_SEED_CONFIGURED: walletSeedConfigured,
           VALIDATION_KEY_CONFIGURED: Boolean((process.env.VALIDATION_KEY || '').trim()),
           VALIDATION_KEY: readValidationKeyText(),

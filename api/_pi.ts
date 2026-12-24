@@ -56,17 +56,84 @@ export interface PiActionResult {
   body: Record<string, any>;
 }
 
+function cleanKeyValue(raw?: string): string {
+  return String(raw || '')
+    .replace(/[\r\n]+/g, '')
+    .trim()
+    .replace(/^["']|["']$/g, '')
+    .trim();
+}
+
+function cleanIdentifier(raw?: string): string {
+  return String(raw || '')
+    .replace(/[\r\n\s]+/g, '')
+    .trim();
+}
+
+export interface ApiKeyResolutionMeta {
+  key: string;
+  envVar: 'deps.apiKey' | 'PI_API_KEY' | 'PI_NETWORK_API_KEY' | 'none';
+  keyLength: number;
+  keyLast4: string;
+  hasConflictingSecondary?: boolean;
+  secondaryEnvVar?: 'PI_API_KEY' | 'PI_NETWORK_API_KEY';
+  secondaryKeyLength?: number;
+  secondaryKeyLast4?: string;
+}
+
+export function resolveApiKeyMeta(deps?: PiServiceDeps): ApiKeyResolutionMeta {
+  if (deps && typeof deps.apiKey === 'string') {
+    const cleaned = cleanKeyValue(deps.apiKey);
+    return {
+      key: cleaned,
+      envVar: 'deps.apiKey',
+      keyLength: cleaned.length,
+      keyLast4: cleaned ? cleaned.slice(-4) : '',
+    };
+  }
+
+  const primaryKey = cleanKeyValue(process.env.PI_API_KEY);
+  const secondaryKey = cleanKeyValue(process.env.PI_NETWORK_API_KEY);
+  const primaryValid = Boolean(primaryKey && !isMissingApiKey(primaryKey));
+  const secondaryValid = Boolean(secondaryKey && !isMissingApiKey(secondaryKey));
+
+  if (primaryValid) {
+    const conflict = Boolean(secondaryValid && secondaryKey !== primaryKey);
+    return {
+      key: primaryKey,
+      envVar: 'PI_API_KEY',
+      keyLength: primaryKey.length,
+      keyLast4: primaryKey.slice(-4),
+      ...(conflict
+        ? {
+            hasConflictingSecondary: true,
+            secondaryEnvVar: 'PI_NETWORK_API_KEY',
+            secondaryKeyLength: secondaryKey.length,
+            secondaryKeyLast4: secondaryKey.slice(-4),
+          }
+        : {}),
+    };
+  }
+
+  if (secondaryValid) {
+    return {
+      key: secondaryKey,
+      envVar: 'PI_NETWORK_API_KEY',
+      keyLength: secondaryKey.length,
+      keyLast4: secondaryKey.slice(-4),
+    };
+  }
+
+  return {
+    key: '',
+    envVar: 'none',
+    keyLength: 0,
+    keyLast4: '',
+  };
+}
+
 function resolveApiKey(deps?: PiServiceDeps): string {
-  if (deps && typeof deps.apiKey === 'string') return deps.apiKey;
-  const legacyNetKey = String(process.env.PI_NETWORK_API_KEY || '').trim();
-  if (legacyNetKey && !isMissingApiKey(legacyNetKey)) {
-    return legacyNetKey;
-  }
-  const deploymentKey = String(process.env.PI_API_KEY || '').trim();
-  if (deploymentKey && !isMissingApiKey(deploymentKey)) {
-    return deploymentKey;
-  }
-  return '';
+  return resolveApiKeyMeta(deps).key;
 }
 
 export function isPiSandboxMode(): boolean {
@@ -242,19 +309,24 @@ async function fetchPiPayment(
   apiKey: string,
   fetchImpl: typeof fetch
 ): Promise<{ ok: true; payment: PiPlatformPayment } | { ok: false; httpStatus: number; error: string }> {
+  const cleanId = cleanIdentifier(paymentId);
+  const cleanKey = cleanKeyValue(apiKey);
+  const lookupUrl = `${PI_PLATFORM_API_BASE}/v2/payments/${encodeURIComponent(cleanId)}`;
   let res: Response;
   try {
-    res = await fetchWithTimeout(
-      fetchImpl,
-      `${PI_PLATFORM_API_BASE}/v2/payments/${encodeURIComponent(paymentId)}`,
-      {
-        method: 'GET',
-        headers: {
-          Authorization: `Key ${apiKey}`,
-        },
-      }
-    );
+    res = await fetchWithTimeout(fetchImpl, lookupUrl, {
+      method: 'GET',
+      headers: {
+        Authorization: `Key ${cleanKey}`,
+      },
+    });
   } catch (err: any) {
+    console.error('[SIRWISE][pi-lookup]', JSON.stringify({
+      paymentId: cleanId,
+      url: lookupUrl,
+      status: 504,
+      error: err?.message || 'network error',
+    }));
     return {
       ok: false,
       httpStatus: 504,
@@ -262,17 +334,43 @@ async function fetchPiPayment(
     };
   }
 
+  const rawBody = await res.text().catch(() => '');
   if (!res.ok) {
-    const errText = await res.text().catch(() => '');
+    console.error('[SIRWISE][pi-lookup]', JSON.stringify({
+      paymentId: cleanId,
+      url: lookupUrl,
+      status: res.status,
+      responseBody: rawBody.slice(0, 400),
+    }));
     return {
       ok: false,
       httpStatus: res.status === 404 ? 404 : 502,
-      error: `Pi Platform payment lookup failed (${res.status})${errText ? `: ${errText.slice(0, 160)}` : ''}`,
+      error: `Pi Platform payment lookup failed (${res.status})${rawBody ? `: ${rawBody.slice(0, 160)}` : ''}`,
     };
   }
 
-  const payment = (await res.json()) as PiPlatformPayment;
-  if (!payment || payment.identifier !== paymentId) {
+  let payment: PiPlatformPayment;
+  try {
+    payment = JSON.parse(rawBody) as PiPlatformPayment;
+  } catch {
+    console.error('[SIRWISE][pi-lookup]', JSON.stringify({
+      paymentId: cleanId,
+      url: lookupUrl,
+      status: res.status,
+      error: 'Invalid JSON response from Pi Platform',
+      responseBody: rawBody.slice(0, 400),
+    }));
+    return { ok: false, httpStatus: 502, error: 'Invalid JSON response from Pi Platform' };
+  }
+
+  console.log('[SIRWISE][pi-lookup]', JSON.stringify({
+    paymentId: cleanId,
+    url: lookupUrl,
+    status: res.status,
+    responseBody: rawBody.slice(0, 400),
+  }));
+
+  if (!payment || payment.identifier !== cleanId) {
     return { ok: false, httpStatus: 400, error: 'Payment identifier mismatch from Pi Platform' };
   }
 
@@ -345,19 +443,36 @@ export async function approvePiPayment(
   input: { paymentId?: string; expectedUserUid?: string; productIdHint?: string },
   deps?: PiServiceDeps
 ): Promise<PiActionResult> {
-  const paymentId = String(input.paymentId || '').trim();
-  console.log('Approve called', paymentId || '(missing paymentId)');
+  const paymentId = cleanIdentifier(input.paymentId);
+  const keyMeta = resolveApiKeyMeta(deps);
+  const apiKey = keyMeta.key;
+
+  console.log('[SIRWISE][pi-approve] key_check', JSON.stringify({
+    envVar: keyMeta.envVar,
+    keyLength: keyMeta.keyLength,
+    keyLast4: keyMeta.keyLast4 || 'NONE',
+    paymentId: paymentId || '(missing)',
+    sandboxMode: isPiSandboxMode(),
+    ...(keyMeta.hasConflictingSecondary
+      ? {
+          warning: 'Conflicting legacy PI_NETWORK_API_KEY also set; using PI_API_KEY',
+          secondaryEnvVar: keyMeta.secondaryEnvVar,
+          secondaryKeyLength: keyMeta.secondaryKeyLength,
+          secondaryKeyLast4: keyMeta.secondaryKeyLast4,
+        }
+      : {}),
+  }));
+
   if (!paymentId) {
-    console.error('Approve failed', 'Missing paymentId');
+    console.error('[SIRWISE][pi-approve] error', 'Missing paymentId');
     return { httpStatus: 400, body: { success: false, error: 'Missing paymentId' } };
   }
 
-  const apiKey = resolveApiKey(deps);
   if (isMissingApiKey(apiKey)) {
-    console.error('Approve failed', 'Server PI_NETWORK_API_KEY is not configured');
+    console.error('[SIRWISE][pi-approve] error', 'Server PI_API_KEY / PI_NETWORK_API_KEY is not configured');
     return {
       httpStatus: 500,
-      body: { success: false, error: 'Server PI_NETWORK_API_KEY is not configured' },
+      body: { success: false, error: 'Server PI_API_KEY is not configured' },
     };
   }
 
@@ -372,7 +487,13 @@ export async function approvePiPayment(
     lookup = await fetchPiPayment(paymentId, apiKey, fetchImpl);
   }
   if (!lookup.ok) {
-    console.error('Approve failed', { paymentId, status: lookup.httpStatus, error: lookup.error });
+    console.error('[SIRWISE][pi-approve] lookup_failed', JSON.stringify({
+      paymentId,
+      envVar: keyMeta.envVar,
+      keyLast4: keyMeta.keyLast4,
+      status: lookup.httpStatus,
+      error: lookup.error,
+    }));
     return {
       httpStatus: lookup.httpStatus,
       body: {
@@ -385,18 +506,18 @@ export async function approvePiPayment(
   const payment = lookup.payment;
 
   if (payment.status?.cancelled || payment.status?.user_cancelled) {
-    console.error('Approve failed', paymentId, 'Payment has been cancelled');
+    console.error('[SIRWISE][pi-approve] error', { paymentId, error: 'Payment has been cancelled' });
     return { httpStatus: 400, body: { success: false, error: 'Payment has been cancelled' } };
   }
 
   if (input.expectedUserUid && payment.user_uid !== input.expectedUserUid) {
-    console.error('Approve failed', paymentId, 'user_uid mismatch');
+    console.error('[SIRWISE][pi-approve] error', { paymentId, error: 'user_uid mismatch' });
     return { httpStatus: 403, body: { success: false, error: 'Payment user_uid does not match authenticated user' } };
   }
 
   const validation = validatePaymentAgainstCatalog(payment, getProducts(), input.productIdHint);
   if (!validation.ok) {
-    console.error('Approve failed', paymentId, validation.error);
+    console.error('[SIRWISE][pi-approve] error', { paymentId, error: validation.error });
     return { httpStatus: validation.httpStatus, body: { success: false, error: validation.error } };
   }
 
@@ -405,7 +526,7 @@ export async function approvePiPayment(
   let record = db.piPayments.find((r) => r.paymentId === paymentId);
 
   if (record && (record.status === 'approved' || record.status === 'completed')) {
-    console.log('Approve success', paymentId, '(idempotent)');
+    console.log('[SIRWISE][pi-approve] idempotent', JSON.stringify({ paymentId, status: record.status }));
     return {
       httpStatus: 200,
       body: {
@@ -436,38 +557,53 @@ export async function approvePiPayment(
   }
 
   if (!payment.status?.developer_approved) {
+    const approveUrl = `${PI_PLATFORM_API_BASE}/v2/payments/${encodeURIComponent(paymentId)}/approve`;
     let approveRes: Response;
     try {
-      approveRes = await fetchWithTimeout(
-        fetchImpl,
-        `${PI_PLATFORM_API_BASE}/v2/payments/${encodeURIComponent(paymentId)}/approve`,
-        {
-          method: 'POST',
-          headers: {
-            Authorization: `Key ${apiKey}`,
-            'Content-Type': 'application/json',
-          },
-        }
-      );
+      approveRes = await fetchWithTimeout(fetchImpl, approveUrl, {
+        method: 'POST',
+        headers: {
+          Authorization: `Key ${apiKey}`,
+          'Content-Type': 'application/json',
+        },
+      });
     } catch (err: any) {
       const msg = `Pi approve timed out or failed: ${err?.message || 'network error'}`;
-      console.error('Approve failed', { paymentId, status: 504, error: msg });
+      console.error('[SIRWISE][pi-approve]', JSON.stringify({
+        paymentId,
+        url: approveUrl,
+        status: 504,
+        error: msg,
+      }));
       return { httpStatus: 504, body: { success: false, error: msg } };
     }
 
+    const approveText = await approveRes.text().catch(() => '');
     if (!approveRes.ok) {
-      const errText = await approveRes.text().catch(() => '');
-      const msg = `Pi approve failed (${approveRes.status})${errText ? `: ${errText.slice(0, 160)}` : ''}`;
-      console.error('Approve failed', { paymentId, upstreamStatus: approveRes.status, body: errText.slice(0, 300) });
+      const msg = `Pi approve failed (${approveRes.status})${approveText ? `: ${approveText.slice(0, 160)}` : ''}`;
+      console.error('[SIRWISE][pi-approve]', JSON.stringify({
+        paymentId,
+        url: approveUrl,
+        status: approveRes.status,
+        responseBody: approveText.slice(0, 400),
+      }));
       return {
-        httpStatus: 502,
+        httpStatus: approveRes.status === 404 ? 404 : 502,
         body: {
           success: false,
+          ...(approveRes.status === 404 ? { code: 'payment_not_found' } : {}),
           upstreamStatus: approveRes.status,
           error: msg,
         },
       };
     }
+
+    console.log('[SIRWISE][pi-approve]', JSON.stringify({
+      paymentId,
+      url: approveUrl,
+      status: approveRes.status,
+      responseBody: approveText.slice(0, 400),
+    }));
   }
 
   record.status = 'approved';
@@ -480,7 +616,6 @@ export async function approvePiPayment(
     severity: 'info',
   });
   saveDb(db);
-  console.log('Approve success', paymentId);
 
   return {
     httpStatus: 200,
@@ -508,17 +643,27 @@ export async function completePiPayment(
   },
   deps?: PiServiceDeps
 ): Promise<PiActionResult> {
-  const paymentId = String(input.paymentId || '').trim();
-  const txid = String(input.txid || '').trim();
+  const paymentId = cleanIdentifier(input.paymentId);
+  const txid = cleanIdentifier(input.txid);
+  const keyMeta = resolveApiKeyMeta(deps);
+  const apiKey = keyMeta.key;
+
+  console.log('[SIRWISE][pi-complete] key_check', JSON.stringify({
+    envVar: keyMeta.envVar,
+    keyLength: keyMeta.keyLength,
+    keyLast4: keyMeta.keyLast4 || 'NONE',
+    paymentId: paymentId || '(missing)',
+    txid: txid || '(missing)',
+  }));
+
   if (!paymentId || !txid) {
     return { httpStatus: 400, body: { success: false, error: 'Missing paymentId or txid' } };
   }
 
-  const apiKey = resolveApiKey(deps);
   if (isMissingApiKey(apiKey)) {
     return {
       httpStatus: 500,
-      body: { success: false, error: 'Server PI_NETWORK_API_KEY is not configured' },
+      body: { success: false, error: 'Server PI_API_KEY is not configured' },
     };
   }
 
@@ -624,23 +769,20 @@ export async function completePiPayment(
   saveDb(db);
 
   if (!payment.status?.developer_completed) {
+    const completeUrl = `${PI_PLATFORM_API_BASE}/v2/payments/${encodeURIComponent(paymentId)}/complete`;
     let completeRes: Response;
     try {
-      completeRes = await fetchWithTimeout(
-        fetchImpl,
-        `${PI_PLATFORM_API_BASE}/v2/payments/${encodeURIComponent(paymentId)}/complete`,
-        {
-          method: 'POST',
-          headers: {
-            Authorization: `Key ${apiKey}`,
-            'Content-Type': 'application/json',
-          },
-          body: JSON.stringify({ txid }),
-        }
-      );
+      completeRes = await fetchWithTimeout(fetchImpl, completeUrl, {
+        method: 'POST',
+        headers: {
+          Authorization: `Key ${apiKey}`,
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({ txid }),
+      });
     } catch (err: any) {
       const msg = `Pi complete timed out or failed: ${err?.message || 'network error'}`;
-      console.error('Complete failed', { paymentId, txid, status: 504, error: msg });
+      console.error('[SIRWISE][pi-complete]', JSON.stringify({ paymentId, txid, url: completeUrl, status: 504, error: msg }));
       return {
         httpStatus: 504,
         body: {
@@ -650,12 +792,18 @@ export async function completePiPayment(
       };
     }
 
+    const completeText = await completeRes.text().catch(() => '');
     if (!completeRes.ok) {
-      const errText = await completeRes.text().catch(() => '');
-      const msg = `Pi complete failed (${completeRes.status})${errText ? `: ${errText.slice(0, 160)}` : ''}`;
-      console.error('Complete failed', { paymentId, txid, upstreamStatus: completeRes.status, body: errText.slice(0, 300) });
+      const msg = `Pi complete failed (${completeRes.status})${completeText ? `: ${completeText.slice(0, 160)}` : ''}`;
+      console.error('[SIRWISE][pi-complete]', JSON.stringify({
+        paymentId,
+        txid,
+        url: completeUrl,
+        status: completeRes.status,
+        responseBody: completeText.slice(0, 400),
+      }));
       return {
-        httpStatus: 502,
+        httpStatus: completeRes.status === 404 ? 404 : 502,
         body: {
           success: false,
           verified: false,
@@ -665,7 +813,18 @@ export async function completePiPayment(
       };
     }
 
-    const completedPayload = (await completeRes.json().catch(() => null)) as PiPlatformPayment | null;
+    console.log('[SIRWISE][pi-complete]', JSON.stringify({
+      paymentId,
+      txid,
+      url: completeUrl,
+      status: completeRes.status,
+      responseBody: completeText.slice(0, 400),
+    }));
+
+    let completedPayload: PiPlatformPayment | null = null;
+    try {
+      completedPayload = completeText ? (JSON.parse(completeText) as PiPlatformPayment) : null;
+    } catch {}
     const verifyLookup = await fetchPiPayment(paymentId, apiKey, fetchImpl);
     const verifiedPayment = verifyLookup.ok ? verifyLookup.payment : completedPayload;
     const verifiedTxid = verifiedPayment?.transaction?.txid;
@@ -777,16 +936,17 @@ export async function cancelPiPayment(
   input: { paymentId?: string },
   deps?: PiServiceDeps
 ): Promise<PiActionResult> {
-  const paymentId = String(input.paymentId || '').trim();
+  const paymentId = cleanIdentifier(input.paymentId);
   if (!paymentId) {
     return { httpStatus: 400, body: { success: false, error: 'Missing paymentId' } };
   }
 
-  const apiKey = resolveApiKey(deps);
+  const keyMeta = resolveApiKeyMeta(deps);
+  const apiKey = keyMeta.key;
   if (isMissingApiKey(apiKey)) {
     return {
       httpStatus: 500,
-      body: { success: false, error: 'Server PI_NETWORK_API_KEY is not configured' },
+      body: { success: false, error: 'Server PI_API_KEY is not configured' },
     };
   }
 
@@ -885,16 +1045,17 @@ export async function handleIncompletePiPayment(
   },
   deps?: PiServiceDeps
 ): Promise<PiActionResult> {
-  const paymentId = String(input.paymentId || '').trim();
+  const paymentId = cleanIdentifier(input.paymentId);
   if (!paymentId) {
     return { httpStatus: 400, body: { success: false, error: 'Missing paymentId' } };
   }
 
-  const apiKey = resolveApiKey(deps);
+  const keyMeta = resolveApiKeyMeta(deps);
+  const apiKey = keyMeta.key;
   if (isMissingApiKey(apiKey)) {
     return {
       httpStatus: 500,
-      body: { success: false, error: 'Server PI_NETWORK_API_KEY is not configured' },
+      body: { success: false, error: 'Server PI_API_KEY is not configured' },
     };
   }
 
@@ -1325,12 +1486,7 @@ const inFlightA2uKeys = new Set<string>();
 const inFlightA2uUids = new Set<string>();
 
 function resolveA2UApiKey(deps?: PiServiceDeps): string {
-  if (deps && typeof deps.apiKey === 'string') return deps.apiKey.trim();
-  const primary = String(process.env.PI_API_KEY || '').trim();
-  if (primary && !isMissingApiKey(primary)) return primary;
-  const fallback = String(process.env.PI_NETWORK_API_KEY || '').trim();
-  if (fallback && !isMissingApiKey(fallback)) return fallback;
-  return '';
+  return resolveApiKeyMeta(deps).key;
 }
 
 function resolveWalletSeed(deps?: PiServiceDeps): string {

@@ -711,6 +711,7 @@ export default function App() {
     }
 
     if (!piInitPromiseRef.current) {
+      console.log('[SIRWISE][pi-init]', { version: '2.0', sandbox: IS_PI_SANDBOX, apiBase: API_BASE });
       piInitPromiseRef.current = Promise.resolve((window as any).Pi.init({ version: "2.0", sandbox: IS_PI_SANDBOX }))
         .then(() => {
           piInitVerifiedRef.current = true;
@@ -982,7 +983,8 @@ export default function App() {
           appletId: "b4e2e629-1b9d-44d2-9e47-2e2b931c8f3f"
         },
       }, {
-        onReadyForServerApproval: async (paymentId: string) => {
+        onReadyForServerApproval: async (rawPaymentId: string) => {
+          const paymentId = String(rawPaymentId || '').trim();
           if (!paymentId) return;
           if (approvedPaymentIdsRef.current.has(paymentId)) {
             return;
@@ -998,7 +1000,7 @@ export default function App() {
             setCurrentPaymentId(paymentId);
             setPaymentStatus('approving');
             const approveUrl = `${API_BASE}/payments/approve`;
-            console.log('Approve called', { paymentId, url: approveUrl, apiBaseUrl: API_BASE_URL });
+            console.log('Approve called', { paymentId, url: approveUrl, apiBaseUrl: API_BASE_URL, sandbox: IS_PI_SANDBOX });
 
             const controller = new AbortController();
             const approveTimer = setTimeout(() => controller.abort(), 16000);
@@ -1068,7 +1070,9 @@ export default function App() {
             approveInFlightRef.current.delete(paymentId);
           }
         },
-        onReadyForServerCompletion: async (paymentId: string, txid: string) => {
+        onReadyForServerCompletion: async (rawPaymentId: string, rawTxid: string) => {
+          const paymentId = String(rawPaymentId || '').trim();
+          const txid = String(rawTxid || '').trim();
           activePaymentIdRef.current = null;
           activePaymentTsRef.current = 0;
           setCurrentPaymentId(null);

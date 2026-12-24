@@ -83,15 +83,16 @@ export default defineConfig(() => {
     },
     define: {
       'process.env.NEXT_PUBLIC_PI_SANDBOX': JSON.stringify(
-        process.env.NEXT_PUBLIC_PI_SANDBOX ?? process.env.VITE_PI_SANDBOX ?? 'true'
+        process.env.NEXT_PUBLIC_PI_SANDBOX ?? process.env.VITE_PI_SANDBOX ?? process.env.PI_SANDBOX ?? 'true'
       ),
       'process.env.VITE_PI_SANDBOX': JSON.stringify(
-        process.env.VITE_PI_SANDBOX ?? process.env.NEXT_PUBLIC_PI_SANDBOX ?? 'true'
+        process.env.VITE_PI_SANDBOX ?? process.env.NEXT_PUBLIC_PI_SANDBOX ?? process.env.PI_SANDBOX ?? 'true'
       ),
       'process.env.PI_TESTNET_ENABLED': JSON.stringify(
         process.env.PI_TESTNET_ENABLED ??
           process.env.NEXT_PUBLIC_PI_SANDBOX ??
           process.env.VITE_PI_SANDBOX ??
+          process.env.PI_SANDBOX ??
           'true'
       ),
       'process.env.NEXT_PUBLIC_API_BASE_URL': JSON.stringify(

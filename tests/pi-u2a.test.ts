@@ -325,16 +325,18 @@ test('admin diagnostic payment (1 Pi) never unlocks storefront entitlements', as
   assert.equal(store.read().entitlements?.length, 0);
 });
 
-test('uses PI_NETWORK_API_KEY exclusively (never shadowed by PI_API_KEY) and emits payment_not_found on 404', async () => {
+test('uses unified PI_API_KEY > PI_NETWORK_API_KEY priority, trims whitespace/newlines, and emits payment_not_found on 404', async () => {
   const prevNet = process.env.PI_NETWORK_API_KEY;
-  const prevLegacy = process.env.PI_API_KEY;
-  process.env.PI_NETWORK_API_KEY = TEST_ONLY_KEY;
-  process.env.PI_API_KEY = 'stale-wrong-app-key';
+  const prevPrimary = process.env.PI_API_KEY;
+  process.env.PI_API_KEY = `  \n${TEST_ONLY_KEY}\r\n  `;
+  process.env.PI_NETWORK_API_KEY = 'stale-wrong-app-key';
 
   try {
     const store = createMemoryStore();
+    const seenUrls: string[] = [];
     const seenAuthHeaders: string[] = [];
-    const fetchImpl = (async (_url: RequestInfo | URL, init?: RequestInit) => {
+    const fetchImpl = (async (url: RequestInfo | URL, init?: RequestInit) => {
+      seenUrls.push(String(url));
       seenAuthHeaders.push(String((init?.headers as Record<string, string>)?.Authorization || ''));
       return new Response(
         JSON.stringify({ error: 'payment_not_found', error_message: 'No payment found with this identifier' }),
@@ -343,17 +345,35 @@ test('uses PI_NETWORK_API_KEY exclusively (never shadowed by PI_API_KEY) and emi
     }) as typeof fetch;
 
     const res = await approvePiPayment(
-      { paymentId: 'pay_from_other_domain', productIdHint: 'prod-course-mba' },
+      { paymentId: '  pay_from_other_domain\n  ', productIdHint: 'prod-course-mba' },
       { fetchImpl, getDb: store.getDb, saveDb: store.saveDb, getProducts: getProductsList }
     );
     assert.equal(seenAuthHeaders[0], `Key ${TEST_ONLY_KEY}`);
+    assert.equal(seenUrls[0], 'https://api.minepi.com/v2/payments/pay_from_other_domain');
     assert.equal(res.httpStatus, 404);
     assert.equal(res.body.code, 'payment_not_found');
+
+    // Falls back cleanly to PI_NETWORK_API_KEY when PI_API_KEY is unset/blank
+    process.env.PI_API_KEY = '   ';
+    process.env.PI_NETWORK_API_KEY = `"${TEST_ONLY_KEY}"`;
+    const seenFallbackHeaders: string[] = [];
+    const fallbackFetch = (async (_url: RequestInfo | URL, init?: RequestInit) => {
+      seenFallbackHeaders.push(String((init?.headers as Record<string, string>)?.Authorization || ''));
+      return new Response(
+        JSON.stringify({ error: 'payment_not_found', error_message: 'No payment found with this identifier' }),
+        { status: 404 }
+      );
+    }) as typeof fetch;
+    await approvePiPayment(
+      { paymentId: 'pay_fallback_1', productIdHint: 'prod-course-mba' },
+      { fetchImpl: fallbackFetch, getDb: store.getDb, saveDb: store.saveDb, getProducts: getProductsList }
+    );
+    assert.equal(seenFallbackHeaders[0], `Key ${TEST_ONLY_KEY}`);
   } finally {
     if (prevNet === undefined) delete process.env.PI_NETWORK_API_KEY;
     else process.env.PI_NETWORK_API_KEY = prevNet;
-    if (prevLegacy === undefined) delete process.env.PI_API_KEY;
-    else process.env.PI_API_KEY = prevLegacy;
+    if (prevPrimary === undefined) delete process.env.PI_API_KEY;
+    else process.env.PI_API_KEY = prevPrimary;
   }
 });
 
@@ -824,10 +844,14 @@ test('piHandler handles /api/payments/approve ({ paymentId }), /api/payments/com
   delete process.env.PI_NETWORK_API_KEY;
   process.env.PI_API_KEY = TEST_ONLY_KEY;
 
+  const runSuffix = `${Date.now()}_${Math.random().toString(36).slice(2, 7)}`;
+  const routePayId = `pay_pinet_route_${runSuffix}`;
+  const incPayId = `pay_pinet_inc_${runSuffix}`;
+
   const calls: Array<{ method: string; url: string; auth: string }> = [];
   const paymentMap: Record<string, PiPlatformPayment> = {
-    pay_pinet_route_1: {
-      identifier: 'pay_pinet_route_1',
+    [routePayId]: {
+      identifier: routePayId,
       user_uid: 'uid_pinet_1',
       amount: 10,
       direction: 'user_to_app',
@@ -836,8 +860,8 @@ test('piHandler handles /api/payments/approve ({ paymentId }), /api/payments/com
       status: { developer_approved: false, transaction_verified: false, developer_completed: false },
       transaction: null,
     },
-    pay_pinet_inc_1: {
-      identifier: 'pay_pinet_inc_1',
+    [incPayId]: {
+      identifier: incPayId,
       user_uid: 'uid_pinet_1',
       amount: 5,
       direction: 'user_to_app',
@@ -889,7 +913,7 @@ test('piHandler handles /api/payments/approve ({ paymentId }), /api/payments/com
         url: '/api/payments/approve',
         query: {},
         headers: { origin: 'https://sirwisexa1186.pinet.com' },
-        body: { paymentId: 'pay_pinet_route_1' },
+        body: { paymentId: routePayId },
       } as any,
       approveRes.res
     );
@@ -897,17 +921,17 @@ test('piHandler handles /api/payments/approve ({ paymentId }), /api/payments/com
     assert.equal(approveRes.read().payload?.success, true);
     assert.equal(approveRes.read().payload?.status, 'APPROVED');
     assert.equal(approveRes.read().headers['access-control-allow-origin'], 'https://sirwisexa1186.pinet.com');
-    const approvePost = calls.find((c) => c.method === 'POST' && c.url.endsWith('/pay_pinet_route_1/approve'));
+    const approvePost = calls.find((c) => c.method === 'POST' && c.url.endsWith(`/${routePayId}/approve`));
     assert.ok(approvePost);
     assert.equal(approvePost.auth, `Key ${TEST_ONLY_KEY}`);
 
     // 2. /api/payments/complete
-    paymentMap.pay_pinet_route_1.status = {
+    paymentMap[routePayId].status = {
       developer_approved: true,
       transaction_verified: true,
       developer_completed: false,
     };
-    paymentMap.pay_pinet_route_1.transaction = { txid: 'tx_pinet_route_1', verified: true };
+    paymentMap[routePayId].transaction = { txid: 'tx_pinet_route_1', verified: true };
     const completeRes = createMockRes();
     await piHandler(
       {
@@ -915,7 +939,7 @@ test('piHandler handles /api/payments/approve ({ paymentId }), /api/payments/com
         url: '/api/payments/complete',
         query: {},
         headers: { origin: 'https://sirwisexa1186.pinet.com' },
-        body: { paymentId: 'pay_pinet_route_1', txid: 'tx_pinet_route_1' },
+        body: { paymentId: routePayId, txid: 'tx_pinet_route_1' },
       } as any,
       completeRes.res
     );
@@ -931,7 +955,7 @@ test('piHandler handles /api/payments/approve ({ paymentId }), /api/payments/com
         url: '/api/payments/incomplete',
         query: {},
         headers: { origin: 'https://sirwisexa1186.pinet.com' },
-        body: { paymentId: 'pay_pinet_inc_1' },
+        body: { paymentId: incPayId },
       } as any,
       incRes.res
     );
