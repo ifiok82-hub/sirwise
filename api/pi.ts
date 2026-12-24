@@ -476,6 +476,7 @@ export default async function handler(req: ApiRequest, res: ApiResponse) {
         }
         const result = await sendPiA2UPayment({
           uid: body.uid,
+          expectedToAddress: body.expectedToAddress,
           amount: body.amount,
           memo: body.memo,
           idempotencyKey: body.idempotencyKey,
@@ -528,7 +529,7 @@ export default async function handler(req: ApiRequest, res: ApiResponse) {
         res.status(400).json({
           success: false,
           error:
-            'Missing or unsupported action. Use action: approve | complete | cancel | incomplete | config | products | chat | verify-payment | admin-records | a2u-send | a2u-batch | a2u-status.',
+            'Missing or unsupported action. Use action: approve | complete | cancel | incomplete | config | products | chat | verify-payment | admin-records | a2u-send | a2u-batch | a2u-link-wallet | a2u-status.',
         });
       }
     }

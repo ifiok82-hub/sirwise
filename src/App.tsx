@@ -289,6 +289,12 @@ export default function App() {
   const [a2uBatchPassword, setA2uBatchPassword] = useState('');
   const [isRunningA2uBatch, setIsRunningA2uBatch] = useState(false);
   const a2uBatchLockRef = useRef(false);
+  const [linkingRowIdx, setLinkingRowIdx] = useState<number | null>(null);
+  const [a2uMappingNotice, setA2uMappingNotice] = useState<{
+    type: 'success' | 'error';
+    message: string;
+    rowIdx?: number;
+  } | null>(null);
   const [a2uBatchReport, setA2uBatchReport] = useState<{
     success: boolean;
     error?: string;
@@ -1535,14 +1541,41 @@ export default function App() {
       return;
     }
 
-    const cleanUid = a2uRecipientUid.trim();
-    if (!cleanUid || cleanUid.length < 3) {
+    const rawRecipientInput = a2uRecipientUid.trim();
+    if (!rawRecipientInput || rawRecipientInput.length < 3) {
       setA2uResult({
         success: false,
         status: 'VALIDATION_ERROR',
         error: 'Enter a signed-in Pi user UID first.',
       });
       return;
+    }
+
+    let cleanUid = rawRecipientInput;
+    let resolvedExpectedWallet: string | undefined;
+    const upperCandidate = rawRecipientInput.replace(/[\r\n\s]+/g, '').toUpperCase();
+    if (/^G[A-Z2-7]{55}$/.test(upperCandidate)) {
+      if (upperCandidate === 'GALI2IMR53SA7J2JSSKLQJOECOLEWNSRKQQ3XZCY75RZL6INFZBJSPWS') {
+        setA2uResult({
+          success: false,
+          status: 'EXCLUDED_WALLET',
+          error: 'Excluded Mainnet review wallet cannot be used. Enter a Testnet Pioneer UID instead.',
+        });
+        return;
+      }
+      const mappedMatch = a2uStatus?.checklistWallets?.find(
+        (w) => w.walletAddress === upperCandidate && Boolean(w.mappedUid)
+      );
+      if (!mappedMatch?.mappedUid) {
+        setA2uResult({
+          success: false,
+          status: 'WALLET_ADDRESS_NOT_UID',
+          error: `Pi Platform requires a Pioneer UID, not a G... wallet address (${upperCandidate.slice(0, 6)}...${upperCandidate.slice(-5)}). Paste the Pioneer's UID or link this wallet in the 5-Wallet Checklist below first.`,
+        });
+        return;
+      }
+      cleanUid = mappedMatch.mappedUid;
+      resolvedExpectedWallet = upperCandidate;
     }
 
     const parsedAmount = Number(a2uAmount);
@@ -1576,6 +1609,7 @@ export default function App() {
         body: JSON.stringify({
           action: 'a2u-send',
           uid: cleanUid,
+          ...(resolvedExpectedWallet ? { expectedToAddress: resolvedExpectedWallet } : {}),
           amount: parsedAmount,
           memo: cleanMemo,
           idempotencyKey,
@@ -1618,6 +1652,109 @@ export default function App() {
     } finally {
       a2uSendLockRef.current = false;
       setIsSendingA2u(false);
+    }
+  };
+
+  // Link a Pioneer UID to one of the 5 Testnet checklist wallet addresses on server
+  const handleSaveWalletMapping = async (rowIdx: number) => {
+    if (linkingRowIdx !== null) return;
+    const row = a2uBatchRows[rowIdx];
+    if (!row) return;
+
+    const walletAddress = row.walletAddress.replace(/[\r\n\s]+/g, '').trim().toUpperCase();
+    const uid = row.uid.trim();
+    const bearerCredential = a2uBatchPassword.trim() || adminToken || '';
+
+    if (!bearerCredential) {
+      setA2uMappingNotice({
+        type: 'error',
+        rowIdx,
+        message: 'Unlock Admin Console or enter ADMIN_PASSWORD to save wallet mappings.',
+      });
+      return;
+    }
+
+    if (walletAddress === 'GALI2IMR53SA7J2JSSKLQJOECOLEWNSRKQQ3XZCY75RZL6INFZBJSPWS') {
+      setA2uMappingNotice({
+        type: 'error',
+        rowIdx,
+        message: 'Excluded Mainnet review wallet cannot be mapped for Testnet A2U.',
+      });
+      return;
+    }
+
+    if (!/^G[A-Z2-7]{55}$/.test(walletAddress)) {
+      setA2uMappingNotice({
+        type: 'error',
+        rowIdx,
+        message: `Row #${rowIdx + 1} walletAddress must be a valid 56-char G... Testnet address.`,
+      });
+      return;
+    }
+
+    if (!uid || uid.length < 3 || uid.length > 128 || /\s/.test(uid)) {
+      setA2uMappingNotice({
+        type: 'error',
+        rowIdx,
+        message: `Enter a valid Pioneer UID for Wallet #${rowIdx + 1} before saving.`,
+      });
+      return;
+    }
+
+    if (/^G[A-Z2-7]{55}$/.test(uid.toUpperCase())) {
+      setA2uMappingNotice({
+        type: 'error',
+        rowIdx,
+        message: `Enter a Pioneer UID (not a G... wallet address) in the Link UID box for Row #${rowIdx + 1}.`,
+      });
+      return;
+    }
+
+    setLinkingRowIdx(rowIdx);
+    setA2uMappingNotice(null);
+
+    try {
+      const res = await fetch(`${API_BASE}/pi?action=a2u-link-wallet`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${bearerCredential}`,
+        },
+        body: JSON.stringify({
+          action: 'a2u-link-wallet',
+          walletAddress,
+          uid,
+          ...(rowIdx === 0 && piAuthUser?.uid === uid && piAuthUser?.username
+            ? { username: piAuthUser.username }
+            : {}),
+        }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok || !data?.success) {
+        setA2uMappingNotice({
+          type: 'error',
+          rowIdx,
+          message: data?.error || `Failed to save mapping (HTTP ${res.status}).`,
+        });
+        return;
+      }
+
+      if (adminToken) {
+        await fetchA2UStatus(adminToken);
+      }
+      setA2uMappingNotice({
+        type: 'success',
+        rowIdx,
+        message: `Saved mapping for Wallet #${rowIdx + 1} (${walletAddress.slice(0, 6)}...${walletAddress.slice(-5)}) -> UID ${uid}. Ready for batch.`,
+      });
+    } catch (err: any) {
+      setA2uMappingNotice({
+        type: 'error',
+        rowIdx,
+        message: err?.message || 'Network error while saving wallet mapping.',
+      });
+    } finally {
+      setLinkingRowIdx(null);
     }
   };
 
@@ -2133,8 +2270,52 @@ export default function App() {
                 </div>
 
                 {/* Tab: App-to-User (A2U) Testnet Rewards Panel */}
-                {adminActiveTab === 'a2u' && (
+                {adminActiveTab === 'a2u' && (() => {
+                  const activeHost = typeof window !== 'undefined' ? window.location.host : 'sirwise';
+                  const trimmedSingleInput = a2uRecipientUid.trim().replace(/[\r\n\s]+/g, '').toUpperCase();
+                  const singleIsGAddress = /^G[A-Z2-7]{55}$/.test(trimmedSingleInput);
+                  const singleMappedMatch = singleIsGAddress
+                    ? a2uStatus?.checklistWallets?.find((w) => w.walletAddress === trimmedSingleInput && Boolean(w.mappedUid))
+                    : undefined;
+                  const mappedChecklistCount = a2uBatchRows.filter((row) => {
+                    const addr = row.walletAddress.replace(/[\r\n\s]+/g, '').trim().toUpperCase();
+                    return Boolean(
+                      a2uStatus?.checklistWallets?.find((w) => w.walletAddress === addr && Boolean(w.mappedUid))
+                    );
+                  }).length;
+
+                  return (
                   <div className="space-y-5">
+                    {/* Host & PI_SANDBOX Environment Clarity Banner */}
+                    <div className="bg-black px-4 py-2.5 rounded-xl border border-zinc-800 flex flex-wrap items-center justify-between gap-2 text-[11px]">
+                      <div className="flex flex-wrap items-center gap-2">
+                        <span className="text-slate-400 uppercase text-[10px]">Deployment Host:</span>
+                        <span className="px-2 py-0.5 rounded bg-zinc-900 border border-zinc-700 text-white font-mono">
+                          {activeHost}
+                        </span>
+                      </div>
+                      <div className="flex flex-wrap items-center gap-2">
+                        <span
+                          className={`px-2.5 py-0.5 rounded font-bold uppercase text-[10px] border ${
+                            IS_PI_SANDBOX && (a2uStatus ? a2uStatus.testnetOnly : true)
+                              ? 'bg-purple-500/15 border-purple-500/40 text-purple-300'
+                              : 'bg-red-500/15 border-red-500/40 text-red-300'
+                          }`}
+                        >
+                          PI_SANDBOX={IS_PI_SANDBOX ? 'true' : 'false'} ({IS_PI_SANDBOX ? 'Paired Testnet' : 'Mainnet — A2U Locked'})
+                        </span>
+                        <span
+                          className={`px-2.5 py-0.5 rounded font-bold uppercase text-[10px] border ${
+                            mappedChecklistCount >= 5
+                              ? 'bg-emerald-500/15 border-emerald-500/40 text-emerald-300'
+                              : 'bg-amber-500/15 border-amber-500/40 text-amber-300'
+                          }`}
+                        >
+                          {mappedChecklistCount} / 5 Wallets MAPPED
+                        </span>
+                      </div>
+                    </div>
+
                     {/* Signed-In Pioneer Identity + A2U Server Readiness */}
                     <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
                       <div className="bg-black p-4 rounded-xl border border-zinc-800 space-y-2.5">
@@ -2222,7 +2403,7 @@ export default function App() {
                           </div>
                         </div>
                         <div className="text-[10px] text-slate-400">
-                          Horizon: <span className="text-slate-200">{a2uStatus?.horizonUrl || 'https://api.testnet.minepi.com'}</span> • Unique Wallets: <strong className="text-white">{a2uStatus?.uniqueCount ?? 0} / 5</strong>
+                          Horizon: <span className="text-slate-200">{a2uStatus?.horizonUrl || 'https://api.testnet.minepi.com'}</span> • Unique Wallets Completed: <strong className="text-white">{a2uStatus?.uniqueCount ?? 0} / 5</strong>
                         </div>
                       </div>
                     </div>
@@ -2235,7 +2416,7 @@ export default function App() {
                             Send App-to-User (A2U) Test-Pi Reward
                           </div>
                           <div className="text-slate-400 text-[10px] mt-0.5">
-                            Creates Pi Platform A2U payment, signs & submits to Pi Testnet blockchain, and completes with txid.
+                            Requires a Pioneer UID (from Pi.authenticate), not a G... wallet address. Creates Pi Platform A2U payment, submits to Testnet Horizon, and completes with txid.
                           </div>
                         </div>
                         <span className="px-2.5 py-1 rounded bg-purple-500/10 border border-purple-500/30 text-purple-300 text-[10px] font-bold uppercase shrink-0">
@@ -2251,10 +2432,25 @@ export default function App() {
                             value={a2uRecipientUid}
                             onChange={(e) => setA2uRecipientUid(e.target.value)}
                             aria-label="Recipient Pi UID"
-                            placeholder="Paste signed-in Pioneer UID"
-                            className="w-full px-3 py-2.5 bg-zinc-950 border border-zinc-800 rounded-lg text-white text-xs focus:border-[#FFD700] outline-none"
+                            placeholder="Paste Pioneer UID (not G... wallet)"
+                            className={`w-full px-3 py-2.5 bg-zinc-950 border rounded-lg text-white text-xs outline-none ${
+                              singleIsGAddress && !singleMappedMatch
+                                ? 'border-amber-500/80 focus:border-amber-400'
+                                : 'border-zinc-800 focus:border-[#FFD700]'
+                            }`}
                             required
                           />
+                          {singleIsGAddress && (
+                            <p
+                              className={`mt-1 text-[10px] leading-snug ${
+                                singleMappedMatch ? 'text-emerald-400' : 'text-amber-300'
+                              }`}
+                            >
+                              {singleMappedMatch
+                                ? `G... wallet detected — will auto-resolve to mapped UID (${singleMappedMatch.mappedUid}).`
+                                : 'Pi Platform requires a Pioneer UID, not a 56-char G... wallet address. Enter the Pioneer UID or save a mapping in the checklist below first.'}
+                            </p>
+                          )}
                         </div>
                         <div>
                           <label className="text-[10px] text-slate-400 block mb-1 uppercase">Amount (Test-Pi)</label>
@@ -2290,7 +2486,7 @@ export default function App() {
                         </span>
                         <button
                           type="submit"
-                          disabled={isSendingA2u}
+                          disabled={isSendingA2u || (singleIsGAddress && !singleMappedMatch)}
                           className="px-5 py-2.5 bg-[#FFD700] hover:bg-yellow-400 disabled:opacity-60 disabled:cursor-not-allowed text-black font-black text-xs uppercase rounded-xl transition shrink-0 flex items-center justify-center gap-2"
                         >
                           <Send className="w-3.5 h-3.5" />
@@ -2333,11 +2529,22 @@ export default function App() {
                     <form onSubmit={handleRunSequentialA2UBatch} className="bg-black p-5 rounded-xl border border-emerald-500/30 space-y-4">
                       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-zinc-900 pb-3">
                         <div>
-                          <div className="text-white font-bold uppercase text-xs">
-                            Testnet A2U (5-Wallet Checklist)
+                          <div className="flex flex-wrap items-center gap-2">
+                            <span className="text-white font-bold uppercase text-xs">
+                              Testnet A2U (5-Wallet Checklist)
+                            </span>
+                            <span
+                              className={`px-2 py-0.5 rounded text-[10px] font-bold uppercase border ${
+                                mappedChecklistCount >= 5
+                                  ? 'bg-emerald-500/15 border-emerald-500/40 text-emerald-300'
+                                  : 'bg-amber-500/15 border-amber-500/40 text-amber-300'
+                              }`}
+                            >
+                              {mappedChecklistCount}/5 Mapped
+                            </span>
                           </div>
                           <div className="text-slate-400 text-[10px] mt-0.5">
-                            Preloaded with the 5 unique Testnet wallets (excluding Mainnet GALI2...SPWS). Resolves each walletAddress to its stored Pioneer UID from Pi.authenticate logins (or optional UID override), cleans incomplete server payments first, and executes sequentially.
+                            Preloaded with the 5 unique Testnet wallets (excluding Mainnet GALI2...SPWS). Link each wallet&apos;s Pioneer UID via &quot;Save Mapping&quot; (or sign in once per account in Pi Browser) until all rows show MAPPED, then run the sequential batch.
                           </div>
                         </div>
                         {piAuthUser?.uid && (
@@ -2352,85 +2559,128 @@ export default function App() {
                             }}
                             className="px-2.5 py-1.5 rounded-lg bg-[#FFD700]/15 hover:bg-[#FFD700]/25 border border-[#FFD700]/40 text-[#FFD700] text-[10px] font-bold uppercase shrink-0"
                           >
-                            Fill Row 1 with Signed-In UID
+                            Use Current Signed-In Pioneer UID (Row 1)
                           </button>
                         )}
                       </div>
 
+                      {a2uMappingNotice && (
+                        <div
+                          className={`p-3 rounded-lg border text-[11px] ${
+                            a2uMappingNotice.type === 'success'
+                              ? 'bg-emerald-950/30 border-emerald-500/40 text-emerald-300'
+                              : 'bg-red-950/40 border-red-500/40 text-red-300'
+                          }`}
+                        >
+                          {a2uMappingNotice.message}
+                        </div>
+                      )}
+
                       <div className="space-y-2.5">
                         {a2uBatchRows.map((row, idx) => {
+                          const cleanAddr = row.walletAddress.replace(/[\r\n\s]+/g, '').trim().toUpperCase();
                           const serverMapped = a2uStatus?.checklistWallets?.find(
-                            (w) => w.walletAddress === row.walletAddress.trim().toUpperCase()
+                            (w) => w.walletAddress === cleanAddr
                           );
+                          const isMapped = Boolean(serverMapped?.mappedUid);
                           return (
-                            <div key={idx} className="grid grid-cols-1 md:grid-cols-12 gap-2 items-center p-2 rounded-lg bg-zinc-950/60 border border-zinc-900">
-                              <div className="md:col-span-5">
-                                <input
-                                  type="text"
-                                  value={row.walletAddress}
-                                  onChange={(e) => {
-                                    const val = e.target.value;
-                                    setA2uBatchRows((prev) =>
-                                      prev.map((r, rIdx) => (rIdx === idx ? { ...r, walletAddress: val } : r))
-                                    );
-                                  }}
-                                  placeholder={`Wallet #${idx + 1} Testnet Address (G...)`}
-                                  aria-label={`Checklist Wallet ${idx + 1} Address`}
-                                  className="w-full px-3 py-2 bg-zinc-950 border border-zinc-800 rounded-lg text-white text-[11px] font-mono focus:border-[#FFD700] outline-none"
-                                />
+                            <div key={idx} className="p-2.5 rounded-lg bg-zinc-950/70 border border-zinc-900 space-y-2">
+                              <div className="flex flex-wrap items-center justify-between gap-2 text-[10px]">
+                                <div className="flex items-center gap-2">
+                                  <span className="text-slate-400 font-bold uppercase">Wallet #{idx + 1}</span>
+                                  <span
+                                    className={`px-2 py-0.5 rounded font-bold uppercase border ${
+                                      isMapped
+                                        ? 'bg-emerald-500/15 border-emerald-500/40 text-emerald-300'
+                                        : 'bg-amber-500/15 border-amber-500/40 text-amber-300'
+                                    }`}
+                                  >
+                                    {isMapped ? 'MAPPED' : 'UNMAPPED'}
+                                  </span>
+                                  {isMapped && serverMapped?.mappedUid && (
+                                    <span className="text-emerald-300/90 font-mono">
+                                      UID: {serverMapped.mappedUid} ({serverMapped.source || 'mapped'})
+                                    </span>
+                                  )}
+                                </div>
                               </div>
-                              <div className="md:col-span-3">
-                                <input
-                                  type="text"
-                                  value={row.uid}
-                                  onChange={(e) => {
-                                    const val = e.target.value;
-                                    setA2uBatchRows((prev) =>
-                                      prev.map((r, rIdx) => (rIdx === idx ? { ...r, uid: val } : r))
-                                    );
-                                  }}
-                                  placeholder={
-                                    serverMapped?.mappedUid
-                                      ? `Mapped UID: ${serverMapped.mappedUid.slice(0, 10)}...`
-                                      : 'Pioneer UID (auto-resolved if mapped)'
-                                  }
-                                  aria-label={`Checklist Wallet ${idx + 1} UID`}
-                                  className="w-full px-3 py-2 bg-zinc-950 border border-zinc-800 rounded-lg text-white text-[11px] focus:border-[#FFD700] outline-none"
-                                />
-                              </div>
-                              <div className="md:col-span-1">
-                                <input
-                                  type="number"
-                                  step="0.01"
-                                  min="0.01"
-                                  max="10"
-                                  value={row.amount}
-                                  onChange={(e) => {
-                                    const val = e.target.value;
-                                    setA2uBatchRows((prev) =>
-                                      prev.map((r, rIdx) => (rIdx === idx ? { ...r, amount: val } : r))
-                                    );
-                                  }}
-                                  placeholder="0.1"
-                                  aria-label={`Checklist Wallet ${idx + 1} Amount`}
-                                  className="w-full px-2 py-2 bg-zinc-950 border border-zinc-800 rounded-lg text-white text-[11px] focus:border-[#FFD700] outline-none"
-                                />
-                              </div>
-                              <div className="md:col-span-3">
-                                <input
-                                  type="text"
-                                  maxLength={28}
-                                  value={row.memo}
-                                  onChange={(e) => {
-                                    const val = e.target.value;
-                                    setA2uBatchRows((prev) =>
-                                      prev.map((r, rIdx) => (rIdx === idx ? { ...r, memo: val } : r))
-                                    );
-                                  }}
-                                  placeholder="SIRWISE A2U test reward"
-                                  aria-label={`Checklist Wallet ${idx + 1} Memo`}
-                                  className="w-full px-3 py-2 bg-zinc-950 border border-zinc-800 rounded-lg text-white text-[11px] focus:border-[#FFD700] outline-none"
-                                />
+                              <div className="grid grid-cols-1 md:grid-cols-12 gap-2 items-center">
+                                <div className="md:col-span-4">
+                                  <input
+                                    type="text"
+                                    value={row.walletAddress}
+                                    onChange={(e) => {
+                                      const val = e.target.value;
+                                      setA2uBatchRows((prev) =>
+                                        prev.map((r, rIdx) => (rIdx === idx ? { ...r, walletAddress: val } : r))
+                                      );
+                                    }}
+                                    placeholder={`Wallet #${idx + 1} Testnet Address (G...)`}
+                                    aria-label={`Checklist Wallet ${idx + 1} Address`}
+                                    className="w-full px-3 py-2 bg-zinc-950 border border-zinc-800 rounded-lg text-white text-[11px] font-mono focus:border-[#FFD700] outline-none"
+                                  />
+                                </div>
+                                <div className="md:col-span-4 flex gap-1.5">
+                                  <input
+                                    type="text"
+                                    value={row.uid}
+                                    onChange={(e) => {
+                                      const val = e.target.value;
+                                      setA2uBatchRows((prev) =>
+                                        prev.map((r, rIdx) => (rIdx === idx ? { ...r, uid: val } : r))
+                                      );
+                                    }}
+                                    placeholder={
+                                      serverMapped?.mappedUid
+                                        ? `Mapped: ${serverMapped.mappedUid.slice(0, 12)}...`
+                                        : 'Link UID (paste Pioneer uid)'
+                                    }
+                                    aria-label={`Link UID for Wallet ${idx + 1}`}
+                                    className="w-full px-3 py-2 bg-zinc-950 border border-zinc-800 rounded-lg text-white text-[11px] focus:border-[#FFD700] outline-none"
+                                  />
+                                  <button
+                                    type="button"
+                                    disabled={linkingRowIdx !== null || !row.uid.trim()}
+                                    onClick={() => handleSaveWalletMapping(idx)}
+                                    className="px-2.5 py-2 rounded-lg bg-[#FFD700]/15 hover:bg-[#FFD700]/25 disabled:opacity-40 disabled:cursor-not-allowed border border-[#FFD700]/40 text-[#FFD700] text-[10px] font-bold uppercase whitespace-nowrap shrink-0"
+                                  >
+                                    {linkingRowIdx === idx ? 'Saving...' : 'Save Mapping'}
+                                  </button>
+                                </div>
+                                <div className="md:col-span-1">
+                                  <input
+                                    type="number"
+                                    step="0.01"
+                                    min="0.01"
+                                    max="10"
+                                    value={row.amount}
+                                    onChange={(e) => {
+                                      const val = e.target.value;
+                                      setA2uBatchRows((prev) =>
+                                        prev.map((r, rIdx) => (rIdx === idx ? { ...r, amount: val } : r))
+                                      );
+                                    }}
+                                    placeholder="0.1"
+                                    aria-label={`Checklist Wallet ${idx + 1} Amount`}
+                                    className="w-full px-2 py-2 bg-zinc-950 border border-zinc-800 rounded-lg text-white text-[11px] focus:border-[#FFD700] outline-none"
+                                  />
+                                </div>
+                                <div className="md:col-span-3">
+                                  <input
+                                    type="text"
+                                    maxLength={28}
+                                    value={row.memo}
+                                    onChange={(e) => {
+                                      const val = e.target.value;
+                                      setA2uBatchRows((prev) =>
+                                        prev.map((r, rIdx) => (rIdx === idx ? { ...r, memo: val } : r))
+                                      );
+                                    }}
+                                    placeholder="SIRWISE A2U test reward"
+                                    aria-label={`Checklist Wallet ${idx + 1} Memo`}
+                                    className="w-full px-3 py-2 bg-zinc-950 border border-zinc-800 rounded-lg text-white text-[11px] focus:border-[#FFD700] outline-none"
+                                  />
+                                </div>
                               </div>
                             </div>
                           );
@@ -2458,7 +2708,7 @@ export default function App() {
                             className="w-full sm:w-auto px-5 py-2.5 bg-emerald-500 hover:bg-emerald-400 disabled:opacity-60 disabled:cursor-not-allowed text-black font-black text-xs uppercase rounded-xl transition flex items-center justify-center gap-2"
                           >
                             <Send className="w-3.5 h-3.5" />
-                            <span>{isRunningA2uBatch ? 'Running Sequential A2U...' : 'Run Sequential A2U Test'}</span>
+                            <span>{isRunningA2uBatch ? 'Running Sequential A2U...' : 'Run Sequential 5-Wallet A2U'}</span>
                           </button>
                         </div>
                       </div>
@@ -2581,7 +2831,8 @@ export default function App() {
                       </table>
                     </div>
                   </div>
-                )}
+                  );
+                })()}
 
                 {/* Admin-Only Pi Testnet Payment Test Button */}
                 <div className="bg-black p-4 rounded-xl border border-[#FFD700]/30 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">

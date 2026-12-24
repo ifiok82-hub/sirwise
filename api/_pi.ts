@@ -1750,7 +1750,7 @@ export async function linkPiWalletMapping(
   const walletAddress = normalizeWalletAddress(input.walletAddress);
   const uid = String(input.uid || '').trim();
   if (!(await isValidPiWalletAddress(walletAddress))) {
-    return { httpStatus: 400, body: { success: false, error: 'Invalid Pi wallet address (expected G... public key).' } };
+    return { httpStatus: 400, body: { success: false, error: 'Invalid Pi wallet address (expected 56-char G... public key).' } };
   }
   if (walletAddress === EXCLUDED_MAINNET_REVIEW_WALLET) {
     return {
@@ -1764,10 +1764,47 @@ export async function linkPiWalletMapping(
   if (!uid || uid.length < 3 || uid.length > 128 || /\s/.test(uid)) {
     return { httpStatus: 400, body: { success: false, error: 'Valid Pioneer uid is required.' } };
   }
+  if (/^G[A-Z2-7]{55}$/.test(uid.toUpperCase())) {
+    return {
+      httpStatus: 400,
+      body: {
+        success: false,
+        error: 'Pioneer UID is required, not a 56-character G... wallet address. Sign in with Pi Browser to obtain the Pioneer UID.',
+      },
+    };
+  }
 
   const getDb = deps?.getDb || getDatabase;
   const saveDb = deps?.saveDb || saveDatabase;
   const db = getDb();
+  db.piWalletMappings = Array.isArray(db.piWalletMappings) ? db.piWalletMappings : [];
+
+  const duplicateWallet = db.piWalletMappings.find(
+    (m) => normalizeWalletAddress(m.walletAddress) === walletAddress
+  );
+  if (duplicateWallet) {
+    return {
+      httpStatus: 409,
+      body: {
+        success: false,
+        status: 'DUPLICATE_MAPPING',
+        error: `Duplicate mapping rejected: wallet ${walletAddress} is already mapped to UID ${duplicateWallet.uid}.`,
+      },
+    };
+  }
+
+  const duplicateUid = db.piWalletMappings.find((m) => m.uid === uid);
+  if (duplicateUid) {
+    return {
+      httpStatus: 409,
+      body: {
+        success: false,
+        status: 'DUPLICATE_MAPPING',
+        error: `Duplicate mapping rejected: UID ${uid} is already mapped to wallet ${duplicateUid.walletAddress}. Each of the 5 wallets must map to a unique Pioneer.`,
+      },
+    };
+  }
+
   recordPiWalletMapping(db, {
     walletAddress,
     uid,
@@ -1781,7 +1818,7 @@ export async function linkPiWalletMapping(
       success: true,
       walletAddress,
       uid,
-      mappingsCount: (db.piWalletMappings || []).length,
+      mappingsCount: db.piWalletMappings.length,
     },
   };
 }
@@ -2013,7 +2050,7 @@ export async function sendPiA2UPayment(
     };
   }
 
-  const expectedToAddress = normalizeWalletAddress(input.expectedToAddress);
+  let expectedToAddress = normalizeWalletAddress(input.expectedToAddress);
   if (expectedToAddress === EXCLUDED_MAINNET_REVIEW_WALLET) {
     return {
       httpStatus: 403,
@@ -2025,12 +2062,47 @@ export async function sendPiA2UPayment(
     };
   }
 
-  const recipientUid = String(input.uid || '').trim();
-  if (!recipientUid || recipientUid.length < 3 || recipientUid.length > 128 || /\s/.test(recipientUid)) {
+  const rawUidInput = String(input.uid || '').trim();
+  if (!rawUidInput || rawUidInput.length < 3 || rawUidInput.length > 128 || /\s/.test(rawUidInput)) {
     return {
       httpStatus: 400,
       body: { success: false, status: 'FAILED', error: 'Enter a valid signed-in recipient Pi UID.' },
     };
+  }
+
+  const getDb = deps?.getDb || getDatabase;
+  const saveDb = deps?.saveDb || saveDatabase;
+  const db = getDb();
+  db.a2uPayments = db.a2uPayments || [];
+
+  let recipientUid = rawUidInput;
+  const upperCandidate = normalizeWalletAddress(rawUidInput);
+  if (/^G[A-Z2-7]{55}$/.test(upperCandidate)) {
+    if (upperCandidate === EXCLUDED_MAINNET_REVIEW_WALLET) {
+      return {
+        httpStatus: 403,
+        body: {
+          success: false,
+          status: 'EXCLUDED_WALLET',
+          error: `Excluded Mainnet review wallet (${EXCLUDED_MAINNET_REVIEW_WALLET}) cannot receive Testnet A2U payouts.`,
+        },
+      };
+    }
+    const resolved = resolveUidForWalletAddress(db, upperCandidate);
+    if (!resolved) {
+      return {
+        httpStatus: 400,
+        body: {
+          success: false,
+          status: 'WALLET_ADDRESS_NOT_UID',
+          error: `Pi Platform /v2/payments requires a Pioneer UID, not a 56-char G... wallet address. No mapped UID exists yet for ${upperCandidate}; link its UID in the 5-Wallet Checklist or have the Pioneer sign in first.`,
+        },
+      };
+    }
+    recipientUid = resolved.uid;
+    if (!expectedToAddress) {
+      expectedToAddress = upperCandidate;
+    }
   }
 
   const rawAmount = input.amount === undefined || input.amount === '' ? 0.1 : Number(input.amount);
@@ -2069,11 +2141,6 @@ export async function sendPiA2UPayment(
   }
 
   const fetchImpl = deps?.fetchImpl || fetch;
-  const getDb = deps?.getDb || getDatabase;
-  const saveDb = deps?.saveDb || saveDatabase;
-
-  const db = getDb();
-  db.a2uPayments = db.a2uPayments || [];
 
   // Idempotent replay protection: never create duplicate payment for same idempotencyKey
   const existing = db.a2uPayments.find((p) => p.idempotencyKey === idempotencyKey);

@@ -1468,4 +1468,143 @@ test('runSequentialPiA2UPayouts resolves 5-wallet Testnet checklist UIDs from pr
   }
 });
 
+test('linkPiWalletMapping rejects G... as UID & duplicates (409), and sendPiA2UPayment blocks unmapped G... addresses before Pi API', async () => {
+  const prevPiSandbox = process.env.PI_SANDBOX;
+  const prevAdminPass = process.env.ADMIN_PASSWORD;
+  process.env.PI_SANDBOX = 'true';
+  process.env.ADMIN_PASSWORD = 'LinkWalletSecretPassword!';
+
+  const { Keypair } = await import('@stellar/stellar-sdk');
+  const validSeed = Keypair.random().secret();
+  const [w1, w2] = TESTNET_FIVE_CHECKLIST_WALLETS;
+  const store = createMemoryStore();
+
+  try {
+    // 1. Reject pasting a 56-char G... wallet address into uid field
+    const gAsUid = await linkPiWalletMapping(
+      { walletAddress: w1, uid: w2 },
+      { getDb: store.getDb, saveDb: store.saveDb }
+    );
+    assert.equal(gAsUid.httpStatus, 400);
+    assert.match(String(gAsUid.body.error), /Pioneer UID is required, not a 56-character G\.\.\. wallet/i);
+
+    // 2. Reject unmapped G... pasted into single sendPiA2UPayment uid BEFORE calling Pi Platform
+    let fetchCalled = 0;
+    const guardFetch = (async () => {
+      fetchCalled += 1;
+      return new Response(JSON.stringify({}), { status: 200 });
+    }) as typeof fetch;
+
+    const unmappedSingle = await sendPiA2UPayment(
+      { uid: w1, amount: 0.1, memo: 'guard test' },
+      {
+        apiKey: TEST_ONLY_KEY,
+        walletSeed: validSeed,
+        fetchImpl: guardFetch,
+        getDb: store.getDb,
+        saveDb: store.saveDb,
+      }
+    );
+    assert.equal(unmappedSingle.httpStatus, 400);
+    assert.equal(unmappedSingle.body.status, 'WALLET_ADDRESS_NOT_UID');
+    assert.equal(fetchCalled, 0);
+
+    // 3. Link w1 -> uid_linked_w1 cleanly
+    const linkOk = await linkPiWalletMapping(
+      { walletAddress: w1, uid: 'uid_linked_w1' },
+      { getDb: store.getDb, saveDb: store.saveDb }
+    );
+    assert.equal(linkOk.httpStatus, 200);
+
+    // 4. Reject duplicate wallet mapping (409) and duplicate UID across another wallet (409)
+    const dupWallet = await linkPiWalletMapping(
+      { walletAddress: w1, uid: 'uid_other_w1' },
+      { getDb: store.getDb, saveDb: store.saveDb }
+    );
+    assert.equal(dupWallet.httpStatus, 409);
+    assert.equal(dupWallet.body.status, 'DUPLICATE_MAPPING');
+
+    const dupUid = await linkPiWalletMapping(
+      { walletAddress: w2, uid: 'uid_linked_w1' },
+      { getDb: store.getDb, saveDb: store.saveDb }
+    );
+    assert.equal(dupUid.httpStatus, 409);
+    assert.equal(dupUid.body.status, 'DUPLICATE_MAPPING');
+
+    // 5. Once mapped, pasting w1 in sendPiA2UPayment auto-resolves to uid_linked_w1 cleanly
+    let sentUidToPi = '';
+    const okFetch = (async (input: RequestInfo | URL, init?: RequestInit) => {
+      const url = String(input);
+      const body = typeof init?.body === 'string' ? JSON.parse(init.body) : {};
+      if (url.endsWith('/v2/payments')) {
+        sentUidToPi = String(body?.payment?.uid || '');
+        return new Response(
+          JSON.stringify({ identifier: 'pay_autoresolve_1', to_address: w1, amount: 0.1, network: 'Pi Testnet' }),
+          { status: 200 }
+        );
+      }
+      if (url.endsWith('/pay_autoresolve_1/complete')) {
+        return new Response(
+          JSON.stringify({ identifier: 'pay_autoresolve_1', status: { developer_completed: true }, transaction: { txid: 'tx_auto_1' } }),
+          { status: 200 }
+        );
+      }
+      return new Response(JSON.stringify({}), { status: 404 });
+    }) as typeof fetch;
+
+    const mappedSingle = await sendPiA2UPayment(
+      { uid: w1, amount: 0.1, memo: 'auto-resolve' },
+      {
+        apiKey: TEST_ONLY_KEY,
+        walletSeed: validSeed,
+        fetchImpl: okFetch,
+        submitBlockchainTx: async () => 'tx_auto_1',
+        getDb: store.getDb,
+        saveDb: store.saveDb,
+      }
+    );
+    assert.equal(mappedSingle.httpStatus, 200);
+    assert.equal(sentUidToPi, 'uid_linked_w1');
+    assert.equal(mappedSingle.body.recipientUid, 'uid_linked_w1');
+    assert.equal(mappedSingle.body.toAddress, w1);
+
+    // 6. Handler route /api/pi?action=a2u-link-wallet enforces Bearer auth
+    const createMockRes = () => {
+      let statusCode = 200;
+      let payload: any;
+      const res: any = {
+        setHeader: () => res,
+        status: (c: number) => {
+          statusCode = c;
+          return res;
+        },
+        json: (d: any) => {
+          payload = d;
+        },
+        send: (d: any) => {
+          payload = d;
+        },
+      };
+      return { res, read: () => ({ statusCode, payload }) };
+    };
+    const noAuth = createMockRes();
+    await piHandler(
+      {
+        method: 'POST',
+        query: { action: 'a2u-link-wallet' },
+        headers: {},
+        body: { walletAddress: w2, uid: 'uid_w2' },
+      } as any,
+      noAuth.res
+    );
+    assert.equal(noAuth.read().statusCode, 401);
+  } finally {
+    if (prevPiSandbox === undefined) delete process.env.PI_SANDBOX;
+    else process.env.PI_SANDBOX = prevPiSandbox;
+    if (prevAdminPass === undefined) delete process.env.ADMIN_PASSWORD;
+    else process.env.ADMIN_PASSWORD = prevAdminPass;
+  }
+});
+
+
 
