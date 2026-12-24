@@ -13,7 +13,12 @@ import {
   verifyAdminLogin,
   verifyAdminBearerToken,
   sendPiA2UPayment,
+  runSequentialPiA2UPayouts,
+  cleanupIncompleteServerPayments,
   getA2UStatusSummary,
+  EXCLUDED_MAINNET_REVIEW_WALLET,
+  TESTNET_FIVE_CHECKLIST_WALLETS,
+  linkPiWalletMapping,
   type PiPlatformPayment,
 } from '../api/_pi.js';
 import piHandler from '../api/pi.js';
@@ -589,6 +594,11 @@ test('admin auth enforces scrypt first-run claim / env password and blocks unaut
 });
 
 test('A2U payout executes create -> Testnet blockchain -> complete, blocks double-tap duplicates, enforces Testnet only, and tracks 5 unique wallets', async () => {
+  const prevPiSandbox = process.env.PI_SANDBOX;
+  const prevViteSandbox = process.env.VITE_PI_SANDBOX;
+  const prevNextSandbox = process.env.NEXT_PUBLIC_PI_SANDBOX;
+  process.env.PI_SANDBOX = 'true';
+  try {
   const store = createMemoryStore();
   const calls: Array<{ method: string; url: string; auth: string; body?: any }> = [];
   let seq = 0;
@@ -719,6 +729,14 @@ test('A2U payout executes create -> Testnet blockchain -> complete, blocks doubl
   const createCalls = calls.filter((c) => c.url.endsWith('/v2/payments'));
   assert.equal(createCalls[0].auth, `Key ${TEST_ONLY_KEY}`);
   assert.equal(createCalls[0].body?.payment?.payment_type, 'app_to_user');
+  } finally {
+    if (prevPiSandbox === undefined) delete process.env.PI_SANDBOX;
+    else process.env.PI_SANDBOX = prevPiSandbox;
+    if (prevViteSandbox === undefined) delete process.env.VITE_PI_SANDBOX;
+    else process.env.VITE_PI_SANDBOX = prevViteSandbox;
+    if (prevNextSandbox === undefined) delete process.env.NEXT_PUBLIC_PI_SANDBOX;
+    else process.env.NEXT_PUBLIC_PI_SANDBOX = prevNextSandbox;
+  }
 });
 
 test('/api/pi?action=validation-key returns VALIDATION_KEY env as plain text and falls back to public/validation-key.txt', async () => {
@@ -969,4 +987,485 @@ test('piHandler handles /api/payments/approve ({ paymentId }), /api/payments/com
     else process.env.PI_API_KEY = prevApi;
   }
 });
+
+test('runSequentialPiA2UPayouts enforces Testnet sandbox flag, cleans incomplete payments, rejects duplicates, and runs 5 wallets sequentially', async () => {
+  const prevPiSandbox = process.env.PI_SANDBOX;
+  const prevViteSandbox = process.env.VITE_PI_SANDBOX;
+  const prevNextSandbox = process.env.NEXT_PUBLIC_PI_SANDBOX;
+  delete process.env.PI_SANDBOX;
+  delete process.env.VITE_PI_SANDBOX;
+  delete process.env.NEXT_PUBLIC_PI_SANDBOX;
+
+  const store = createMemoryStore();
+  const { Keypair } = await import('@stellar/stellar-sdk');
+  const validSeed = Keypair.random().secret();
+
+  try {
+    // 1. Refuses to run when sandbox env flags are unset
+    const unsetBlocked = await runSequentialPiA2UPayouts(
+      { recipients: [{ uid: 'uid_seq_1', amount: 0.1, memo: 'SIRWISE A2U test reward' }] },
+      { apiKey: TEST_ONLY_KEY, walletSeed: validSeed, getDb: store.getDb, saveDb: store.saveDb }
+    );
+    assert.equal(unsetBlocked.httpStatus, 403);
+
+    // 2. Refuses to run when sandbox env flag is "false" (Mainnet safety)
+    process.env.NEXT_PUBLIC_PI_SANDBOX = 'false';
+    const mainnetBlocked = await runSequentialPiA2UPayouts(
+      { recipients: [{ uid: 'uid_seq_1', amount: 0.1, memo: 'SIRWISE A2U test reward' }] },
+      { apiKey: TEST_ONLY_KEY, walletSeed: validSeed, getDb: store.getDb, saveDb: store.saveDb }
+    );
+    assert.equal(mainnetBlocked.httpStatus, 403);
+
+    // 3. Enable Testnet sandbox flag
+    process.env.NEXT_PUBLIC_PI_SANDBOX = 'true';
+
+    // 4. Reject duplicate UIDs and invalid amounts
+    const dupBlocked = await runSequentialPiA2UPayouts(
+      {
+        recipients: [
+          { uid: 'uid_dup_1', amount: 0.1, memo: 'test 1' },
+          { uid: 'uid_dup_1', amount: 0.1, memo: 'test 2' },
+        ],
+      },
+      { apiKey: TEST_ONLY_KEY, walletSeed: validSeed, getDb: store.getDb, saveDb: store.saveDb }
+    );
+    assert.equal(dupBlocked.httpStatus, 400);
+    assert.match(String(dupBlocked.body.error), /duplicate/i);
+
+    const zeroAmountBlocked = await runSequentialPiA2UPayouts(
+      { recipients: [{ uid: 'uid_zero_1', amount: 0, memo: 'test' }] },
+      { apiKey: TEST_ONLY_KEY, walletSeed: validSeed, getDb: store.getDb, saveDb: store.saveDb }
+    );
+    assert.equal(zeroAmountBlocked.httpStatus, 400);
+
+    // 5. Incomplete server payment cleanup + 5 sequential A2U payouts without overlap
+    let incompleteCleared = false;
+    let createSeq = 0;
+    let concurrentSubmits = 0;
+    let maxConcurrentSubmits = 0;
+    const timeline: string[] = [];
+
+    const mockFetch = (async (input: RequestInfo | URL, init?: RequestInit) => {
+      const url = String(input);
+      const method = (init?.method || 'GET').toUpperCase();
+      const body = typeof init?.body === 'string' ? JSON.parse(init.body) : undefined;
+
+      if (method === 'GET' && url.endsWith('/v2/payments/incomplete_server_payments')) {
+        if (!incompleteCleared) {
+          incompleteCleared = true;
+          timeline.push('cleanup:list');
+          return new Response(
+            JSON.stringify({
+              incomplete_server_payments: [
+                { identifier: 'inc_with_txid', transaction: { txid: 'tx_stale_1', verified: true } },
+                { identifier: 'inc_no_txid', transaction: null },
+              ],
+            }),
+            { status: 200 }
+          );
+        }
+        return new Response(JSON.stringify({ incomplete_server_payments: [] }), { status: 200 });
+      }
+
+      if (method === 'POST' && url.endsWith('/inc_with_txid/complete')) {
+        timeline.push('cleanup:complete:inc_with_txid');
+        return new Response(JSON.stringify({ identifier: 'inc_with_txid', status: { developer_completed: true } }), { status: 200 });
+      }
+
+      if (method === 'POST' && url.endsWith('/inc_no_txid/cancel')) {
+        timeline.push('cleanup:cancel:inc_no_txid');
+        return new Response(JSON.stringify({ identifier: 'inc_no_txid', status: { cancelled: true } }), { status: 200 });
+      }
+
+      if (method === 'POST' && url.endsWith('/v2/payments')) {
+        createSeq += 1;
+        const pid = `seq_pay_${createSeq}`;
+        timeline.push(`create:${pid}:${body?.payment?.uid}`);
+        return new Response(
+          JSON.stringify({
+            identifier: pid,
+            to_address: `GSEQWALLET000000000000000000000000000000000000000000${createSeq}`,
+            amount: body?.payment?.amount ?? 0.1,
+            network: 'Pi Testnet',
+          }),
+          { status: 200 }
+        );
+      }
+
+      if (method === 'POST' && /\/v2\/payments\/seq_pay_\d+\/complete$/.test(url)) {
+        const pid = url.split('/').slice(-2, -1)[0];
+        timeline.push(`complete:${pid}:${body?.txid}`);
+        return new Response(
+          JSON.stringify({ identifier: pid, status: { developer_completed: true }, transaction: { txid: body?.txid } }),
+          { status: 200 }
+        );
+      }
+
+      return new Response(JSON.stringify({ error: 'unexpected route' }), { status: 404 });
+    }) as typeof fetch;
+
+    const mockSubmit = async ({ paymentId }: { paymentId: string }) => {
+      concurrentSubmits += 1;
+      maxConcurrentSubmits = Math.max(maxConcurrentSubmits, concurrentSubmits);
+      timeline.push(`submit:${paymentId}`);
+      await new Promise((r) => setTimeout(r, 5));
+      concurrentSubmits -= 1;
+      return `tx_${paymentId}`;
+    };
+
+    const batchRes = await runSequentialPiA2UPayouts(
+      {
+        recipients: [
+          { uid: 'uid_w1', amount: 0.1, memo: 'Wallet 1' },
+          { uid: 'uid_w2', amount: 0.1, memo: 'Wallet 2' },
+          { uid: 'uid_w3', amount: 0.1, memo: 'Wallet 3' },
+          { uid: 'uid_w4', amount: 0.1, memo: 'Wallet 4' },
+          { uid: 'uid_w5', amount: 0.1, memo: 'Wallet 5' },
+        ],
+      },
+      {
+        apiKey: TEST_ONLY_KEY,
+        walletSeed: validSeed,
+        fetchImpl: mockFetch,
+        submitBlockchainTx: mockSubmit,
+        getDb: store.getDb,
+        saveDb: store.saveDb,
+      }
+    );
+
+    assert.equal(batchRes.httpStatus, 200);
+    assert.equal(batchRes.body.success, true);
+    assert.equal(batchRes.body.completedCount, 5);
+    assert.equal(batchRes.body.failedCount, 0);
+    assert.equal(batchRes.body.cleanedIncompletePayments.length, 2);
+    assert.equal(batchRes.body.cleanedIncompletePayments[0].action, 'completed');
+    assert.equal(batchRes.body.cleanedIncompletePayments[1].action, 'cancelled');
+    assert.equal(maxConcurrentSubmits, 1);
+
+    // Strictly verify create -> submit -> complete finishes for #1 before #2 starts
+    assert.deepEqual(timeline.slice(0, 9), [
+      'cleanup:list',
+      'cleanup:complete:inc_with_txid',
+      'cleanup:cancel:inc_no_txid',
+      'create:seq_pay_1:uid_w1',
+      'submit:seq_pay_1',
+      'complete:seq_pay_1:tx_seq_pay_1',
+      'create:seq_pay_2:uid_w2',
+      'submit:seq_pay_2',
+      'complete:seq_pay_2:tx_seq_pay_2',
+    ]);
+    assert.equal(batchRes.body.results.length, 5);
+    assert.equal(batchRes.body.results[4].uid, 'uid_w5');
+    assert.equal(batchRes.body.results[4].paymentId, 'seq_pay_5');
+    assert.equal(batchRes.body.results[4].txid, 'tx_seq_pay_5');
+    assert.equal(batchRes.body.results[4].status, 'completed');
+  } finally {
+    if (prevPiSandbox === undefined) delete process.env.PI_SANDBOX;
+    else process.env.PI_SANDBOX = prevPiSandbox;
+    if (prevViteSandbox === undefined) delete process.env.VITE_PI_SANDBOX;
+    else process.env.VITE_PI_SANDBOX = prevViteSandbox;
+    if (prevNextSandbox === undefined) delete process.env.NEXT_PUBLIC_PI_SANDBOX;
+    else process.env.NEXT_PUBLIC_PI_SANDBOX = prevNextSandbox;
+  }
+});
+
+test('piHandler protects /api/pi?action=a2u-batch behind Bearer ADMIN_PASSWORD auth', async () => {
+  const prevAdminPass = process.env.ADMIN_PASSWORD;
+  const prevPiSandbox = process.env.PI_SANDBOX;
+  process.env.ADMIN_PASSWORD = 'BatchRunnerSecretPassword!';
+  process.env.PI_SANDBOX = 'true';
+
+  const createMockRes = () => {
+    let statusCode = 200;
+    let payload: any;
+    const res: any = {
+      setHeader: () => res,
+      status: (c: number) => {
+        statusCode = c;
+        return res;
+      },
+      json: (d: any) => {
+        payload = d;
+      },
+      send: (d: any) => {
+        payload = d;
+      },
+    };
+    return { res, read: () => ({ statusCode, payload }) };
+  };
+
+  try {
+    // Missing auth -> 401
+    const unauth = createMockRes();
+    await piHandler(
+      {
+        method: 'POST',
+        query: { action: 'a2u-batch' },
+        headers: {},
+        body: { recipients: [{ uid: 'uid_auth_1', amount: 0.1 }] },
+      } as any,
+      unauth.res
+    );
+    assert.equal(unauth.read().statusCode, 401);
+
+    // Wrong Bearer password -> 401
+    const wrongAuth = createMockRes();
+    await piHandler(
+      {
+        method: 'POST',
+        query: { action: 'a2u-batch' },
+        headers: { authorization: 'Bearer wrong-password' },
+        body: { recipients: [{ uid: 'uid_auth_1', amount: 0.1 }] },
+      } as any,
+      wrongAuth.res
+    );
+    assert.equal(wrongAuth.read().statusCode, 401);
+
+    // Direct Bearer ADMIN_PASSWORD passes auth check and reaches validation (empty recipients -> 400)
+    const authed = createMockRes();
+    await piHandler(
+      {
+        method: 'POST',
+        query: { action: 'a2u-batch' },
+        headers: { authorization: 'Bearer BatchRunnerSecretPassword!' },
+        body: { recipients: [] },
+      } as any,
+      authed.res
+    );
+    assert.equal(authed.read().statusCode, 400);
+    assert.match(String(authed.read().payload?.error), /recipients/i);
+  } finally {
+    if (prevAdminPass === undefined) delete process.env.ADMIN_PASSWORD;
+    else process.env.ADMIN_PASSWORD = prevAdminPass;
+    if (prevPiSandbox === undefined) delete process.env.PI_SANDBOX;
+    else process.env.PI_SANDBOX = prevPiSandbox;
+  }
+});
+
+test('runSequentialPiA2UPayouts resolves 5-wallet Testnet checklist UIDs from prior logins/history, never fakes UIDs, and excludes Mainnet wallet', async () => {
+  const prevPiSandbox = process.env.PI_SANDBOX;
+  process.env.PI_SANDBOX = 'true';
+
+  const { Keypair } = await import('@stellar/stellar-sdk');
+  const validSeed = Keypair.random().secret();
+
+  const [w1, w2, w3, w4, w5] = TESTNET_FIVE_CHECKLIST_WALLETS;
+  const store = createMemoryStore({
+    piPayments: [
+      {
+        paymentId: 'u2a_prior_w3',
+        txid: 'tx_u2a_w3',
+        userUid: 'uid_from_u2a_w3',
+        fromAddress: w3,
+        productId: 'prod-1',
+        amount: 0.1,
+        direction: 'user_to_app',
+        status: 'completed',
+        fulfilled: true,
+        createdAt: '2026-12-01T00:00:00.000Z',
+        updatedAt: '2026-12-01T00:00:00.000Z',
+      },
+    ],
+  });
+
+  try {
+    // 1. Exclude Mainnet review wallet from linking & batch payout
+    const linkExcluded = await linkPiWalletMapping(
+      { walletAddress: EXCLUDED_MAINNET_REVIEW_WALLET, uid: 'uid_mainnet_blocked' },
+      { getDb: store.getDb, saveDb: store.saveDb }
+    );
+    assert.equal(linkExcluded.httpStatus, 400);
+    assert.match(String(linkExcluded.body.error), /GALI2IMR53SA7J2JSSKLQJOECOLEWNSRKQQ3XZCY75RZL6INFZBJSPWS/);
+
+    // Link w1 and w2 via prior Pi.authenticate / admin link (leaving w4 and w5 unmapped)
+    const link1 = await linkPiWalletMapping(
+      { walletAddress: w1, uid: 'uid_mapped_w1', source: 'pi_authenticate' },
+      { getDb: store.getDb, saveDb: store.saveDb }
+    );
+    assert.equal(link1.httpStatus, 200);
+    const link2 = await linkPiWalletMapping(
+      { walletAddress: w2, uid: 'uid_mapped_w2', source: 'pi_authenticate' },
+      { getDb: store.getDb, saveDb: store.saveDb }
+    );
+    assert.equal(link2.httpStatus, 200);
+
+    // Reject excluded Mainnet wallet inside batch recipients
+    const excludedBatch = await runSequentialPiA2UPayouts(
+      {
+        recipients: [
+          { walletAddress: EXCLUDED_MAINNET_REVIEW_WALLET, amount: 0.1, memo: 'SIRWISE A2U test' },
+        ],
+      },
+      { apiKey: TEST_ONLY_KEY, walletSeed: validSeed, getDb: store.getDb, saveDb: store.saveDb }
+    );
+    assert.equal(excludedBatch.httpStatus, 400);
+    assert.match(String(excludedBatch.body.error), /Excluded Mainnet review wallet/i);
+
+    // Reject duplicate walletAddress inside batch recipients
+    const dupWalletBatch = await runSequentialPiA2UPayouts(
+      {
+        recipients: [
+          { walletAddress: w1, amount: 0.1, memo: 'test 1' },
+          { walletAddress: w1, amount: 0.1, memo: 'test 2' },
+        ],
+      },
+      { apiKey: TEST_ONLY_KEY, walletSeed: validSeed, getDb: store.getDb, saveDb: store.saveDb }
+    );
+    assert.equal(dupWalletBatch.httpStatus, 400);
+    assert.match(String(dupWalletBatch.body.error), /Duplicate walletAddress/i);
+
+    // 2. Run 5-wallet Testnet checklist: w1 & w2 mapped, w3 from U2A history, w4 & w5 unmapped
+    const uidToWallet: Record<string, string> = {
+      uid_mapped_w1: w1,
+      uid_mapped_w2: w2,
+      uid_from_u2a_w3: w3,
+    };
+    let seq = 0;
+
+    const mockFetch = (async (input: RequestInfo | URL, init?: RequestInit) => {
+      const url = String(input);
+      const method = (init?.method || 'GET').toUpperCase();
+      const body = typeof init?.body === 'string' ? JSON.parse(init.body) : undefined;
+
+      if (method === 'GET' && url.endsWith('/v2/payments/incomplete_server_payments')) {
+        return new Response(JSON.stringify({ incomplete_server_payments: [] }), { status: 200 });
+      }
+      if (method === 'POST' && url.endsWith('/v2/payments')) {
+        seq += 1;
+        const uid = String(body?.payment?.uid || '');
+        const resolvedAddr = uidToWallet[uid] || '';
+        assert.ok(resolvedAddr, `Unexpected unmapped uid sent to Pi Platform: ${uid}`);
+        return new Response(
+          JSON.stringify({
+            identifier: `chk_pay_${seq}`,
+            to_address: resolvedAddr,
+            amount: body?.payment?.amount ?? 0.1,
+            network: 'Pi Testnet',
+          }),
+          { status: 200 }
+        );
+      }
+      if (method === 'POST' && /\/v2\/payments\/chk_pay_\d+\/complete$/.test(url)) {
+        const pid = url.split('/').slice(-2, -1)[0];
+        return new Response(
+          JSON.stringify({ identifier: pid, status: { developer_completed: true }, transaction: { txid: body?.txid } }),
+          { status: 200 }
+        );
+      }
+      return new Response(JSON.stringify({ error: 'unexpected route' }), { status: 404 });
+    }) as typeof fetch;
+
+    const checklistRes = await runSequentialPiA2UPayouts(
+      {
+        recipients: [
+          { walletAddress: w1, amount: 0.1, memo: 'SIRWISE Testnet #1' },
+          { walletAddress: w2, amount: 0.1, memo: 'SIRWISE Testnet #2' },
+          { walletAddress: w3, amount: 0.1, memo: 'SIRWISE Testnet #3' },
+          { walletAddress: w4, amount: 0.1, memo: 'SIRWISE Testnet #4' },
+          { walletAddress: w5, amount: 0.1, memo: 'SIRWISE Testnet #5' },
+        ],
+      },
+      {
+        apiKey: TEST_ONLY_KEY,
+        walletSeed: validSeed,
+        fetchImpl: mockFetch,
+        submitBlockchainTx: async ({ paymentId }) => `tx_${paymentId}`,
+        getDb: store.getDb,
+        saveDb: store.saveDb,
+      }
+    );
+
+    assert.equal(checklistRes.httpStatus, 200);
+    assert.equal(checklistRes.body.totalCount, 5);
+    assert.equal(checklistRes.body.completedCount, 3);
+    assert.equal(checklistRes.body.failedCount, 2);
+    assert.equal(checklistRes.body.excludedMainnetWallet, EXCLUDED_MAINNET_REVIEW_WALLET);
+    assert.equal(seq, 3); // Never called Pi Platform with faked UIDs for w4/w5
+
+    const [r1, r2, r3, r4, r5] = checklistRes.body.results;
+    assert.deepEqual(r1, {
+      walletAddress: w1,
+      uid: 'uid_mapped_w1',
+      amount: 0.1,
+      memo: 'SIRWISE Testnet #1',
+      paymentId: 'chk_pay_1',
+      txid: 'tx_chk_pay_1',
+      status: 'completed',
+      error: null,
+    });
+    assert.equal(r2.status, 'completed');
+    assert.equal(r2.uid, 'uid_mapped_w2');
+    assert.equal(r3.status, 'completed');
+    assert.equal(r3.uid, 'uid_from_u2a_w3');
+
+    assert.equal(r4.walletAddress, w4);
+    assert.equal(r4.uid, null);
+    assert.equal(r4.paymentId, null);
+    assert.equal(r4.txid, null);
+    assert.equal(r4.status, 'failed');
+    assert.match(String(r4.error), /No mapped Pioneer uid/i);
+
+    assert.equal(r5.walletAddress, w5);
+    assert.equal(r5.uid, null);
+    assert.equal(r5.status, 'failed');
+    assert.match(String(r5.error), /No mapped Pioneer uid/i);
+
+    // 3. sendPiA2UPayment must block Horizon tx BEFORE submission if Pi Platform resolves EXCLUDED_MAINNET_REVIEW_WALLET or mismatched address
+    let txCount = 0;
+    const guardMockFetch = (async (input: RequestInfo | URL, init?: RequestInit) => {
+      const url = String(input);
+      const method = (init?.method || 'GET').toUpperCase();
+      if (method === 'POST' && url.endsWith('/v2/payments')) {
+        const body = typeof init?.body === 'string' ? JSON.parse(init.body) : {};
+        const uid = String(body?.payment?.uid || '');
+        const toAddress = uid === 'uid_returns_mainnet' ? EXCLUDED_MAINNET_REVIEW_WALLET : w2;
+        return new Response(
+          JSON.stringify({ identifier: `guard_${uid}`, to_address: toAddress, amount: 0.1, network: 'Pi Testnet' }),
+          { status: 200 }
+        );
+      }
+      return new Response(JSON.stringify({ error: 'unexpected route' }), { status: 404 });
+    }) as typeof fetch;
+
+    const mainnetReturned = await sendPiA2UPayment(
+      { uid: 'uid_returns_mainnet', expectedToAddress: w1, amount: 0.1, memo: 'guard test' },
+      {
+        apiKey: TEST_ONLY_KEY,
+        walletSeed: validSeed,
+        fetchImpl: guardMockFetch,
+        submitBlockchainTx: async () => {
+          txCount += 1;
+          return 'should_not_submit';
+        },
+        getDb: store.getDb,
+        saveDb: store.saveDb,
+      }
+    );
+    assert.equal(mainnetReturned.httpStatus, 403);
+    assert.equal(mainnetReturned.body.status, 'EXCLUDED_WALLET');
+    assert.equal(txCount, 0);
+
+    const mismatchReturned = await sendPiA2UPayment(
+      { uid: 'uid_returns_wrong_addr', expectedToAddress: w1, amount: 0.1, memo: 'mismatch test' },
+      {
+        apiKey: TEST_ONLY_KEY,
+        walletSeed: validSeed,
+        fetchImpl: guardMockFetch,
+        submitBlockchainTx: async () => {
+          txCount += 1;
+          return 'should_not_submit';
+        },
+        getDb: store.getDb,
+        saveDb: store.saveDb,
+      }
+    );
+    assert.equal(mismatchReturned.httpStatus, 409);
+    assert.equal(mismatchReturned.body.status, 'ADDRESS_MISMATCH');
+    assert.equal(txCount, 0);
+  } finally {
+    if (prevPiSandbox === undefined) delete process.env.PI_SANDBOX;
+    else process.env.PI_SANDBOX = prevPiSandbox;
+  }
+});
+
 

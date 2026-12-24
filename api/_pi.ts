@@ -12,9 +12,22 @@ import {
 
 export const PI_PLATFORM_API_BASE = 'https://api.minepi.com';
 
+export const EXCLUDED_MAINNET_REVIEW_WALLET =
+  'GALI2IMR53SA7J2JSSKLQJOECOLEWNSRKQQ3XZCY75RZL6INFZBJSPWS';
+
+export const TESTNET_FIVE_CHECKLIST_WALLETS = [
+  'GATMIU43SCTAZA3VKJSHI2SMPAJALBKESCJNE3JNYEKA535ZK4U7MSTA',
+  'GA6Y5M76DH6V5CIBRCDF4TWYTS2UKWB4AXX2OW25L6JV6QTNAL2ZFMIG',
+  'GDDKVBHBAGOGMNQVJPFG4DJMMLSN7ROL2JGWTY63Q3UWF2J45PIRXBXZ',
+  'GA4BF2UCNWRZZL4YZ6ZJKPGNGQFTPINZX6NRKC6CUSRGTTZR5XRNEFEB',
+  'GBSUBOVMWNCYIKKMDKY5STSG7T5GHP3FHJ4I6OYWBYMTAMNXZM4WS2MD',
+] as const;
+
 export interface PiPlatformPayment {
   identifier: string;
   user_uid: string;
+  from_address?: string;
+  to_address?: string;
   amount: number;
   memo?: string;
   metadata?: Record<string, any>;
@@ -148,6 +161,18 @@ export function isPiSandboxMode(): boolean {
     .toLowerCase();
   if (raw === 'false' || raw === '0' || raw === 'no') return false;
   return true;
+}
+
+export function isTestnetSandboxStrictlyTrue(): boolean {
+  const flags = [
+    process.env.PI_SANDBOX,
+    process.env.VITE_PI_SANDBOX,
+    process.env.NEXT_PUBLIC_PI_SANDBOX,
+  ].map((v) => String(v ?? '').trim().toLowerCase());
+  if (flags.some((v) => v === 'false' || v === '0' || v === 'no')) {
+    return false;
+  }
+  return flags.some((v) => v === 'true');
 }
 
 export function readValidationKeyText(): string {
@@ -540,10 +565,19 @@ export async function approvePiPayment(
   }
 
   const ts = nowTimestamp();
+  const normalizedFromAddr = normalizeWalletAddress(payment.from_address);
+  if (normalizedFromAddr && normalizedFromAddr !== EXCLUDED_MAINNET_REVIEW_WALLET) {
+    recordPiWalletMapping(db, {
+      walletAddress: normalizedFromAddr,
+      uid: payment.user_uid,
+      source: 'u2a_approve',
+    });
+  }
   if (!record) {
     record = {
       paymentId,
       userUid: payment.user_uid,
+      ...(normalizedFromAddr ? { fromAddress: normalizedFromAddr } : {}),
       productId: validation.productId,
       amount: validation.expectedAmount,
       direction: 'user_to_app',
@@ -554,6 +588,8 @@ export async function approvePiPayment(
       updatedAt: ts,
     };
     db.piPayments.unshift(record);
+  } else if (normalizedFromAddr && !record.fromAddress) {
+    record.fromAddress = normalizedFromAddr;
   }
 
   if (!payment.status?.developer_approved) {
@@ -746,11 +782,20 @@ export async function completePiPayment(
   }
 
   const ts = nowTimestamp();
+  const normalizedFromAddr = normalizeWalletAddress(payment.from_address);
+  if (normalizedFromAddr && normalizedFromAddr !== EXCLUDED_MAINNET_REVIEW_WALLET) {
+    recordPiWalletMapping(db, {
+      walletAddress: normalizedFromAddr,
+      uid: payment.user_uid,
+      source: 'u2a_complete',
+    });
+  }
   if (!record) {
     record = {
       paymentId,
       txid,
       userUid: payment.user_uid,
+      ...(normalizedFromAddr ? { fromAddress: normalizedFromAddr } : {}),
       productId: validation.productId,
       amount: validation.expectedAmount,
       direction: 'user_to_app',
@@ -763,6 +808,7 @@ export async function completePiPayment(
     db.piPayments.unshift(record);
   } else {
     record.txid = txid;
+    if (normalizedFromAddr && !record.fromAddress) record.fromAddress = normalizedFromAddr;
     record.updatedAt = ts;
   }
   // Persist payment identifier + txid before calling Pi /complete or granting entitlements
@@ -1326,6 +1372,14 @@ export function verifyAdminBearerToken(authHeader?: string): boolean {
   const raw = String(authHeader || '').trim();
   if (!raw.toLowerCase().startsWith('bearer ')) return false;
   const token = raw.slice(7).trim();
+  if (!token) return false;
+
+  // Support direct Bearer ADMIN_PASSWORD header (when configured in process.env) for protected server CLI/scripts
+  const envPass = getAdminEnvPassword();
+  if (envPass && timingSafeTextEqual(token, envPass)) {
+    return true;
+  }
+
   const parts = token.split('.');
   if (parts.length !== 2) return false;
   const [payload, sig] = parts;
@@ -1572,32 +1626,164 @@ async function submitA2UTransactionDefault(params: {
 
   const netCfg = getActiveNetworkConfig();
   const server = new Horizon.Server(netCfg.horizonUrl);
-  const account = await server.loadAccount(sourcePublicKey);
-  const baseFee = await server.fetchBaseFee().catch(() => 100000);
-  const effectiveFee = Math.max(Number(baseFee) || 100000, 100000);
 
-  const tx = new TransactionBuilder(account, {
-    fee: String(effectiveFee),
-    networkPassphrase: netCfg.passphrase,
-  })
-    .addOperation(
-      Operation.payment({
-        destination: params.toAddress,
-        asset: Asset.native(),
-        amount: Number(params.amount).toFixed(7),
-      })
-    )
-    .addMemo(Memo.text(params.paymentId))
-    .setTimeout(180)
-    .build();
+  const buildSignAndSubmit = async (): Promise<string> => {
+    const account = await server.loadAccount(sourcePublicKey);
+    const baseFee = await server.fetchBaseFee().catch(() => 100000);
+    const effectiveFee = Math.max(Number(baseFee) || 100000, 100000);
 
-  tx.sign(keypair);
-  const result = await server.submitTransaction(tx);
-  const txid = String((result as any)?.hash || '').trim();
-  if (!txid) {
-    throw new Error('Pi Testnet blockchain did not return a transaction hash (txid)');
+    const tx = new TransactionBuilder(account, {
+      fee: String(effectiveFee),
+      networkPassphrase: netCfg.passphrase,
+    })
+      .addOperation(
+        Operation.payment({
+          destination: params.toAddress,
+          asset: Asset.native(),
+          amount: Number(params.amount).toFixed(7),
+        })
+      )
+      .addMemo(Memo.text(params.paymentId))
+      .setTimeout(180)
+      .build();
+
+    tx.sign(keypair);
+    const result = await server.submitTransaction(tx);
+    const txid = String((result as any)?.hash || '').trim();
+    if (!txid) {
+      throw new Error('Pi Testnet blockchain did not return a transaction hash (txid)');
+    }
+    return txid;
+  };
+
+  try {
+    return await buildSignAndSubmit();
+  } catch (err: any) {
+    const txCode = String(err?.response?.data?.extras?.result_codes?.transaction || '');
+    if (txCode === 'tx_bad_seq') {
+      await new Promise((r) => setTimeout(r, 800));
+      return await buildSignAndSubmit();
+    }
+    throw err;
   }
-  return txid;
+}
+
+export function normalizeWalletAddress(raw?: string): string {
+  return String(raw || '').replace(/[\r\n\s]+/g, '').trim().toUpperCase();
+}
+
+export async function isValidPiWalletAddress(address: string): Promise<boolean> {
+  const clean = normalizeWalletAddress(address);
+  if (!/^G[A-Z2-7]{55}$/.test(clean)) return false;
+  try {
+    const { StrKey } = await import('@stellar/stellar-sdk');
+    return StrKey.isValidEd25519PublicKey(clean);
+  } catch {
+    return /^G[A-Z2-7]{55}$/.test(clean);
+  }
+}
+
+export function recordPiWalletMapping(
+  db: DatabaseSchema,
+  entry: { walletAddress: string; uid: string; username?: string; source: string }
+): void {
+  const walletAddress = normalizeWalletAddress(entry.walletAddress);
+  const uid = String(entry.uid || '').trim();
+  if (!/^G[A-Z2-7]{55}$/.test(walletAddress) || walletAddress === EXCLUDED_MAINNET_REVIEW_WALLET || !uid) {
+    return;
+  }
+  db.piWalletMappings = Array.isArray(db.piWalletMappings) ? db.piWalletMappings : [];
+  const ts = nowTimestamp();
+  const existingIdx = db.piWalletMappings.findIndex((m) => normalizeWalletAddress(m.walletAddress) === walletAddress);
+  const record = {
+    walletAddress,
+    uid,
+    ...(entry.username ? { username: String(entry.username).trim() } : {}),
+    source: entry.source,
+    updatedAt: ts,
+  };
+  if (existingIdx >= 0) {
+    db.piWalletMappings[existingIdx] = record;
+  } else {
+    db.piWalletMappings.unshift(record);
+  }
+}
+
+export function resolveUidForWalletAddress(
+  db: DatabaseSchema,
+  walletAddress: string
+): { uid: string; source: string } | null {
+  const target = normalizeWalletAddress(walletAddress);
+  if (!target) return null;
+
+  // 1. Direct stored mapping from Pi.authenticate / admin link
+  const mapped = (db.piWalletMappings || []).find(
+    (m) => normalizeWalletAddress(m.walletAddress) === target && Boolean(m.uid)
+  );
+  if (mapped) {
+    return { uid: mapped.uid, source: mapped.source || 'pi_authenticate' };
+  }
+
+  // 2. Prior A2U payment to this exact walletAddress
+  const priorA2U = (db.a2uPayments || []).find(
+    (p) => normalizeWalletAddress(p.toAddress) === target && Boolean(p.recipientUid)
+  );
+  if (priorA2U) {
+    return { uid: priorA2U.recipientUid, source: 'a2u_history' };
+  }
+
+  // 3. Prior U2A payment from this exact walletAddress
+  const priorU2A = (db.piPayments || []).find(
+    (p) => normalizeWalletAddress(p.fromAddress) === target && Boolean(p.userUid)
+  );
+  if (priorU2A) {
+    return { uid: priorU2A.userUid, source: 'u2a_history' };
+  }
+
+  return null;
+}
+
+export async function linkPiWalletMapping(
+  input: { walletAddress?: string; uid?: string; username?: string; source?: string },
+  deps?: Pick<PiServiceDeps, 'getDb' | 'saveDb'>
+): Promise<PiActionResult> {
+  const walletAddress = normalizeWalletAddress(input.walletAddress);
+  const uid = String(input.uid || '').trim();
+  if (!(await isValidPiWalletAddress(walletAddress))) {
+    return { httpStatus: 400, body: { success: false, error: 'Invalid Pi wallet address (expected G... public key).' } };
+  }
+  if (walletAddress === EXCLUDED_MAINNET_REVIEW_WALLET) {
+    return {
+      httpStatus: 400,
+      body: {
+        success: false,
+        error: `Excluded Mainnet review wallet ${EXCLUDED_MAINNET_REVIEW_WALLET} cannot be linked for Testnet A2U.`,
+      },
+    };
+  }
+  if (!uid || uid.length < 3 || uid.length > 128 || /\s/.test(uid)) {
+    return { httpStatus: 400, body: { success: false, error: 'Valid Pioneer uid is required.' } };
+  }
+
+  const getDb = deps?.getDb || getDatabase;
+  const saveDb = deps?.saveDb || saveDatabase;
+  const db = getDb();
+  recordPiWalletMapping(db, {
+    walletAddress,
+    uid,
+    username: input.username,
+    source: input.source || 'admin_link',
+  });
+  saveDb(db);
+  return {
+    httpStatus: 200,
+    body: {
+      success: true,
+      walletAddress,
+      uid,
+      mappingsCount: (db.piWalletMappings || []).length,
+    },
+  };
 }
 
 export async function getA2UStatusSummary(deps?: PiServiceDeps): Promise<{
@@ -1609,6 +1795,7 @@ export async function getA2UStatusSummary(deps?: PiServiceDeps): Promise<{
   uniqueCompletedUids: string[];
   uniqueCount: number;
   targetCount: number;
+  checklistWallets: Array<{ walletAddress: string; mappedUid: string | null; source: string | null }>;
   payments: PiA2UPaymentRecord[];
 }> {
   const apiKeyConfigured = !isMissingApiKey(resolveA2UApiKey(deps));
@@ -1630,6 +1817,14 @@ export async function getA2UStatusSummary(deps?: PiServiceDeps): Promise<{
   const uniqueCompletedUids = Array.from(
     new Set(payments.filter((p) => p.status === 'completed').map((p) => p.recipientUid))
   );
+  const checklistWallets = TESTNET_FIVE_CHECKLIST_WALLETS.map((walletAddress) => {
+    const resolved = resolveUidForWalletAddress(db, walletAddress);
+    return {
+      walletAddress,
+      mappedUid: resolved ? resolved.uid : null,
+      source: resolved ? resolved.source : null,
+    };
+  });
 
   const netCfg = getActiveNetworkConfig();
   return {
@@ -1641,13 +1836,165 @@ export async function getA2UStatusSummary(deps?: PiServiceDeps): Promise<{
     uniqueCompletedUids,
     uniqueCount: uniqueCompletedUids.length,
     targetCount: 5,
+    checklistWallets,
     payments: payments.slice(0, 50),
   };
+}
+
+export interface CleanedIncompletePaymentItem {
+  paymentId: string;
+  action: 'completed' | 'cancelled' | 'failed';
+  txid?: string;
+  status: number;
+  error?: string;
+}
+
+export async function cleanupIncompleteServerPayments(
+  deps?: PiServiceDeps
+): Promise<{
+  ok: boolean;
+  foundCount: number;
+  cleaned: CleanedIncompletePaymentItem[];
+  error?: string;
+}> {
+  const apiKey = resolveA2UApiKey(deps);
+  if (isMissingApiKey(apiKey)) {
+    return { ok: false, foundCount: 0, cleaned: [], error: 'Server PI_API_KEY is not configured.' };
+  }
+
+  const fetchImpl = deps?.fetchImpl || fetch;
+  let res: Response;
+  try {
+    res = await fetchWithTimeout(
+      fetchImpl,
+      `${PI_PLATFORM_API_BASE}/v2/payments/incomplete_server_payments`,
+      {
+        method: 'GET',
+        headers: { Authorization: `Key ${apiKey}` },
+      },
+      8500
+    );
+  } catch (err: any) {
+    return {
+      ok: false,
+      foundCount: 0,
+      cleaned: [],
+      error: `Failed to fetch incomplete server payments: ${err?.message || 'network error'}`,
+    };
+  }
+
+  const rawBody = await res.text().catch(() => '');
+  if (!res.ok) {
+    return {
+      ok: false,
+      foundCount: 0,
+      cleaned: [],
+      error: `incomplete_server_payments failed (${res.status})${rawBody ? `: ${rawBody.slice(0, 160)}` : ''}`,
+    };
+  }
+
+  let parsed: any = {};
+  try {
+    parsed = rawBody ? JSON.parse(rawBody) : {};
+  } catch {
+    return { ok: false, foundCount: 0, cleaned: [], error: 'Invalid JSON from incomplete_server_payments' };
+  }
+
+  const list: PiPlatformPayment[] = Array.isArray(parsed?.incomplete_server_payments)
+    ? parsed.incomplete_server_payments
+    : Array.isArray(parsed)
+      ? parsed
+      : [];
+
+  const cleaned: CleanedIncompletePaymentItem[] = [];
+
+  for (const item of list) {
+    const pid = cleanIdentifier(item?.identifier);
+    if (!pid) continue;
+
+    const existingTxid = cleanIdentifier(item?.transaction?.txid || undefined);
+    if (existingTxid) {
+      try {
+        const compRes = await fetchWithTimeout(
+          fetchImpl,
+          `${PI_PLATFORM_API_BASE}/v2/payments/${encodeURIComponent(pid)}/complete`,
+          {
+            method: 'POST',
+            headers: {
+              Authorization: `Key ${apiKey}`,
+              'Content-Type': 'application/json',
+            },
+            body: JSON.stringify({ txid: existingTxid }),
+          },
+          8500
+        );
+        const compText = await compRes.text().catch(() => '');
+        console.log('[SIRWISE][a2u-cleanup]', JSON.stringify({
+          paymentId: pid,
+          action: 'complete',
+          txid: existingTxid,
+          status: compRes.status,
+        }));
+        cleaned.push({
+          paymentId: pid,
+          action: compRes.ok ? 'completed' : 'failed',
+          txid: existingTxid,
+          status: compRes.status,
+          ...(!compRes.ok ? { error: compText.slice(0, 180) || `HTTP ${compRes.status}` } : {}),
+        });
+      } catch (err: any) {
+        cleaned.push({
+          paymentId: pid,
+          action: 'failed',
+          txid: existingTxid,
+          status: 504,
+          error: err?.message || 'network error',
+        });
+      }
+    } else {
+      try {
+        const cancelRes = await fetchWithTimeout(
+          fetchImpl,
+          `${PI_PLATFORM_API_BASE}/v2/payments/${encodeURIComponent(pid)}/cancel`,
+          {
+            method: 'POST',
+            headers: {
+              Authorization: `Key ${apiKey}`,
+              'Content-Type': 'application/json',
+            },
+          },
+          8500
+        );
+        const cancelText = await cancelRes.text().catch(() => '');
+        console.log('[SIRWISE][a2u-cleanup]', JSON.stringify({
+          paymentId: pid,
+          action: 'cancel',
+          status: cancelRes.status,
+        }));
+        cleaned.push({
+          paymentId: pid,
+          action: cancelRes.ok ? 'cancelled' : 'failed',
+          status: cancelRes.status,
+          ...(!cancelRes.ok ? { error: cancelText.slice(0, 180) || `HTTP ${cancelRes.status}` } : {}),
+        });
+      } catch (err: any) {
+        cleaned.push({
+          paymentId: pid,
+          action: 'failed',
+          status: 504,
+          error: err?.message || 'network error',
+        });
+      }
+    }
+  }
+
+  return { ok: true, foundCount: list.length, cleaned };
 }
 
 export async function sendPiA2UPayment(
   input: {
     uid?: string;
+    expectedToAddress?: string;
     amount?: number | string;
     memo?: string;
     idempotencyKey?: string;
@@ -1655,6 +2002,29 @@ export async function sendPiA2UPayment(
   },
   deps?: PiServiceDeps
 ): Promise<PiActionResult> {
+  if (!isTestnetSandboxStrictlyTrue()) {
+    return {
+      httpStatus: 403,
+      body: {
+        success: false,
+        status: 'TESTNET_REQUIRED',
+        error: 'A2U payout runner is restricted to Testnet only. Set PI_SANDBOX, VITE_PI_SANDBOX, or NEXT_PUBLIC_PI_SANDBOX to "true".',
+      },
+    };
+  }
+
+  const expectedToAddress = normalizeWalletAddress(input.expectedToAddress);
+  if (expectedToAddress === EXCLUDED_MAINNET_REVIEW_WALLET) {
+    return {
+      httpStatus: 403,
+      body: {
+        success: false,
+        status: 'EXCLUDED_WALLET',
+        error: `Excluded Mainnet review wallet (${EXCLUDED_MAINNET_REVIEW_WALLET}) cannot receive Testnet A2U payouts.`,
+      },
+    };
+  }
+
   const recipientUid = String(input.uid || '').trim();
   if (!recipientUid || recipientUid.length < 3 || recipientUid.length > 128 || /\s/.test(recipientUid)) {
     return {
@@ -1664,13 +2034,13 @@ export async function sendPiA2UPayment(
   }
 
   const rawAmount = input.amount === undefined || input.amount === '' ? 0.1 : Number(input.amount);
-  if (!Number.isFinite(rawAmount) || rawAmount < 0.01 || rawAmount > 10) {
+  if (!Number.isFinite(rawAmount) || rawAmount <= 0 || rawAmount > 10) {
     return {
       httpStatus: 400,
       body: {
         success: false,
         status: 'FAILED',
-        error: 'Testnet A2U amount must be between 0.01 and 10 Test-Pi.',
+        error: 'Testnet A2U amount must be > 0 and <= 10 Test-Pi.',
       },
     };
   }
@@ -1767,9 +2137,8 @@ export async function sendPiA2UPayment(
       uid: recipientUid,
     };
 
-    let createRes: Response;
-    try {
-      createRes = await fetchWithTimeout(
+    const postCreatePayment = async (payloadObj: Record<string, any>) =>
+      fetchWithTimeout(
         fetchImpl,
         `${PI_PLATFORM_API_BASE}/v2/payments`,
         {
@@ -1778,29 +2147,30 @@ export async function sendPiA2UPayment(
             Authorization: `Key ${apiKey}`,
             'Content-Type': 'application/json',
           },
-          body: JSON.stringify({ payment: basePaymentPayload }),
+          body: JSON.stringify({ payment: payloadObj }),
         },
         8500
       );
+
+    let createRes: Response;
+    try {
+      createRes = await postCreatePayment(basePaymentPayload);
 
       // Compatibility fallback if Pi Platform API schema rejects extra `payment_type` key
       if (createRes.status === 400 || createRes.status === 422) {
         const peekText = await createRes.clone().text().catch(() => '');
         if (/payment_type|unpermitted|unknown/i.test(peekText)) {
           const { payment_type: _ignored, ...standardPayload } = basePaymentPayload;
-          createRes = await fetchWithTimeout(
-            fetchImpl,
-            `${PI_PLATFORM_API_BASE}/v2/payments`,
-            {
-              method: 'POST',
-              headers: {
-                Authorization: `Key ${apiKey}`,
-                'Content-Type': 'application/json',
-              },
-              body: JSON.stringify({ payment: standardPayload }),
-            },
-            8500
-          );
+          createRes = await postCreatePayment(standardPayload);
+        }
+      }
+
+      // If blocked by an ongoing incomplete server payment, clean up incomplete server payments and retry once
+      if (!createRes.ok && (createRes.status === 400 || createRes.status === 409 || createRes.status === 422)) {
+        const peekOngoing = await createRes.clone().text().catch(() => '');
+        if (/ongoing\s*payment|incomplete/i.test(peekOngoing)) {
+          await cleanupIncompleteServerPayments(deps);
+          createRes = await postCreatePayment(basePaymentPayload);
         }
       }
     } catch (err: any) {
@@ -1877,12 +2247,63 @@ export async function sendPiA2UPayment(
       };
     }
 
+    if (normalizeWalletAddress(toAddress) === EXCLUDED_MAINNET_REVIEW_WALLET) {
+      record.paymentId = paymentId || undefined;
+      record.toAddress = toAddress;
+      record.status = 'failed';
+      record.error = `Blocked payout to excluded Mainnet review wallet (${EXCLUDED_MAINNET_REVIEW_WALLET}).`;
+      record.updatedAt = nowTimestamp();
+      db.a2uPayments.unshift(record);
+      saveDb(db);
+      return {
+        httpStatus: 403,
+        body: {
+          success: false,
+          status: 'EXCLUDED_WALLET',
+          paymentId: paymentId || undefined,
+          recipientUid,
+          toAddress,
+          amount,
+          memo,
+          error: record.error,
+        },
+      };
+    }
+
+    if (expectedToAddress && normalizeWalletAddress(toAddress) !== expectedToAddress) {
+      record.paymentId = paymentId;
+      record.toAddress = toAddress;
+      record.status = 'failed';
+      record.error = `Wallet address mismatch: Pi Platform resolved ${toAddress} instead of requested ${expectedToAddress}.`;
+      record.updatedAt = nowTimestamp();
+      db.a2uPayments.unshift(record);
+      saveDb(db);
+      return {
+        httpStatus: 409,
+        body: {
+          success: false,
+          status: 'ADDRESS_MISMATCH',
+          paymentId,
+          recipientUid,
+          toAddress,
+          amount,
+          memo,
+          error: record.error,
+        },
+      };
+    }
+
     record.paymentId = paymentId;
     record.toAddress = toAddress;
     record.network = remoteNetwork || netCfg.networkName;
     record.status = 'created';
     record.updatedAt = nowTimestamp();
     db.a2uPayments.unshift(record);
+    recordPiWalletMapping(db, {
+      walletAddress: toAddress,
+      uid: recipientUid,
+      source: 'a2u_create',
+    });
     saveDb(db);
 
     // Step 2: Sign and submit transaction to Pi Testnet Horizon blockchain
@@ -2015,4 +2436,272 @@ export async function sendPiA2UPayment(
     inFlightA2uKeys.delete(idempotencyKey);
     inFlightA2uUids.delete(recipientUid);
   }
+}
+
+export interface BatchA2URecipientInput {
+  walletAddress?: string;
+  uid?: string;
+  amount?: number | string;
+  memo?: string;
+}
+
+export interface BatchA2URecipientResult {
+  walletAddress: string | null;
+  uid: string | null;
+  amount: number;
+  memo: string;
+  paymentId: string | null;
+  txid: string | null;
+  status: 'completed' | 'failed';
+  error: string | null;
+}
+
+export async function runSequentialPiA2UPayouts(
+  input: {
+    recipients?: BatchA2URecipientInput[];
+    initiatedBy?: string;
+  },
+  deps?: PiServiceDeps
+): Promise<PiActionResult> {
+  if (!isTestnetSandboxStrictlyTrue()) {
+    return {
+      httpStatus: 403,
+      body: {
+        success: false,
+        status: 'TESTNET_REQUIRED',
+        error: 'Sequential A2U runner is restricted to Testnet only. Set PI_SANDBOX, VITE_PI_SANDBOX, or NEXT_PUBLIC_PI_SANDBOX to "true".',
+      },
+    };
+  }
+
+  const rawRecipients = input?.recipients;
+  if (!Array.isArray(rawRecipients) || rawRecipients.length === 0) {
+    return {
+      httpStatus: 400,
+      body: {
+        success: false,
+        error: 'Provide a non-empty `recipients` array of 1 to 5 unique { walletAddress, amount, memo } entries.',
+      },
+    };
+  }
+
+  if (rawRecipients.length > 5) {
+    return {
+      httpStatus: 400,
+      body: {
+        success: false,
+        error: 'A maximum of 5 unique recipients is allowed per sequential A2U batch.',
+      },
+    };
+  }
+
+  const dbForLookup = (deps?.getDb || getDatabase)();
+  const seenWallets = new Set<string>();
+  const seenUids = new Set<string>();
+  const validatedRecipients: Array<{
+    walletAddress: string | null;
+    uid: string | null;
+    amount: number;
+    memo: string;
+  }> = [];
+
+  for (let idx = 0; idx < rawRecipients.length; idx++) {
+    const item = rawRecipients[idx] || {};
+    const walletAddressRaw = normalizeWalletAddress(item.walletAddress);
+    const explicitUid = String(item.uid || '').trim();
+
+    if (!walletAddressRaw && !explicitUid) {
+      return {
+        httpStatus: 400,
+        body: {
+          success: false,
+          error: `Recipient #${idx + 1} must provide a Testnet walletAddress (or Pioneer uid).`,
+        },
+      };
+    }
+
+    let walletAddress: string | null = null;
+    if (walletAddressRaw) {
+      if (walletAddressRaw === EXCLUDED_MAINNET_REVIEW_WALLET) {
+        return {
+          httpStatus: 400,
+          body: {
+            success: false,
+            error: `Excluded Mainnet review wallet rejected (${EXCLUDED_MAINNET_REVIEW_WALLET}). Only Testnet wallets are permitted.`,
+          },
+        };
+      }
+      if (!(await isValidPiWalletAddress(walletAddressRaw))) {
+        return {
+          httpStatus: 400,
+          body: {
+            success: false,
+            error: `Recipient #${idx + 1} has an invalid Pi walletAddress (${walletAddressRaw}).`,
+          },
+        };
+      }
+      if (seenWallets.has(walletAddressRaw)) {
+        return {
+          httpStatus: 400,
+          body: {
+            success: false,
+            error: `Duplicate walletAddress rejected (${walletAddressRaw}). All recipients must be unique wallets.`,
+          },
+        };
+      }
+      seenWallets.add(walletAddressRaw);
+      walletAddress = walletAddressRaw;
+    }
+
+    let resolvedUid: string | null = null;
+    if (explicitUid) {
+      if (explicitUid.length < 3 || explicitUid.length > 128 || /\s/.test(explicitUid)) {
+        return {
+          httpStatus: 400,
+          body: {
+            success: false,
+            error: `Recipient #${idx + 1} has an invalid Pi UID.`,
+          },
+        };
+      }
+      resolvedUid = explicitUid;
+    } else if (walletAddress) {
+      const mapped = resolveUidForWalletAddress(dbForLookup, walletAddress);
+      resolvedUid = mapped ? mapped.uid : null;
+    }
+
+    if (resolvedUid) {
+      if (seenUids.has(resolvedUid)) {
+        return {
+          httpStatus: 400,
+          body: {
+            success: false,
+            error: `Duplicate recipient UID rejected (${resolvedUid}). All recipients must be unique Pioneers.`,
+          },
+        };
+      }
+      seenUids.add(resolvedUid);
+    }
+
+    const rawAmount = item.amount === undefined || item.amount === '' ? 0.1 : Number(item.amount);
+    if (!Number.isFinite(rawAmount) || rawAmount <= 0 || rawAmount > 10) {
+      return {
+        httpStatus: 400,
+        body: {
+          success: false,
+          error: `Recipient ${walletAddress || resolvedUid} amount must be > 0 and <= 10 Test-Pi.`,
+        },
+      };
+    }
+    const amount = Math.round(rawAmount * 1e7) / 1e7;
+    const memo = (String(item.memo || 'SIRWISE A2U test reward').trim() || 'SIRWISE A2U test reward').slice(0, 28);
+    validatedRecipients.push({ walletAddress, uid: resolvedUid, amount, memo });
+  }
+
+  const apiKey = resolveA2UApiKey(deps);
+  if (isMissingApiKey(apiKey)) {
+    return {
+      httpStatus: 500,
+      body: { success: false, error: 'Server PI_API_KEY is not configured.' },
+    };
+  }
+
+  const walletSeed = resolveWalletSeed(deps);
+  if (!walletSeed) {
+    return {
+      httpStatus: 500,
+      body: { success: false, error: 'Server PI_WALLET_SEED is not configured.' },
+    };
+  }
+
+  // Validate seed format upfront before touching Pi Platform API
+  try {
+    const { Keypair } = await import('@stellar/stellar-sdk');
+    deriveKeypairFromSeed(walletSeed, Keypair);
+  } catch (err: any) {
+    return {
+      httpStatus: 500,
+      body: { success: false, error: err?.message || 'Invalid PI_WALLET_SEED format on server.' },
+    };
+  }
+
+  const cleanedIncompletePayments: CleanedIncompletePaymentItem[] = [];
+  const results: BatchA2URecipientResult[] = [];
+  const batchRunId = `batch-${Date.now()}-${crypto.randomBytes(4).toString('hex')}`;
+
+  for (let i = 0; i < validatedRecipients.length; i++) {
+    const target = validatedRecipients[i];
+
+    // If Pi Platform A2U requires a Pioneer UID and no stored Pi.authenticate UID mapping exists yet, fail this item cleanly (never fake or guess UIDs)
+    if (!target.uid) {
+      results.push({
+        walletAddress: target.walletAddress,
+        uid: null,
+        amount: target.amount,
+        memo: target.memo,
+        paymentId: null,
+        txid: null,
+        status: 'failed',
+        error: `No mapped Pioneer uid found for walletAddress ${target.walletAddress} from prior Pi.authenticate logins. Have that Pioneer sign in first (or link uid) so Pi Platform /v2/payments can target that account.`,
+      });
+      continue;
+    }
+
+    // Step 0: Resolve any incomplete server payment (complete if txid exists, cancel otherwise) before creating the next A2U payment
+    const cleanup = await cleanupIncompleteServerPayments(deps);
+    if (cleanup.cleaned.length > 0) {
+      cleanedIncompletePayments.push(...cleanup.cleaned);
+    }
+
+    // Steps 1-3 sequentially with await: create -> submit to Pi Testnet Horizon -> complete
+    const res = await sendPiA2UPayment(
+      {
+        uid: target.uid,
+        ...(target.walletAddress ? { expectedToAddress: target.walletAddress } : {}),
+        amount: target.amount,
+        memo: target.memo,
+        idempotencyKey: `${batchRunId}-${i + 1}`,
+        initiatedBy: input.initiatedBy || 'ADMIN_BATCH_RUNNER',
+      },
+      deps
+    );
+
+    const succeeded = res.httpStatus === 200 && Boolean(res.body?.success);
+    results.push({
+      walletAddress: res.body?.toAddress
+        ? String(res.body.toAddress)
+        : target.walletAddress,
+      uid: target.uid,
+      amount: target.amount,
+      memo: target.memo,
+      paymentId: res.body?.paymentId ? String(res.body.paymentId) : null,
+      txid: res.body?.txid ? String(res.body.txid) : null,
+      status: succeeded ? 'completed' : 'failed',
+      error: succeeded ? null : String(res.body?.error || 'A2U payout failed'),
+    });
+  }
+
+  const completedCount = results.filter((r) => r.status === 'completed').length;
+  const failedCount = results.length - completedCount;
+
+  const db = (deps?.getDb || getDatabase)();
+  const uniqueCompletedUids = Array.from(
+    new Set((db.a2uPayments || []).filter((p) => p.status === 'completed').map((p) => p.recipientUid))
+  );
+
+  return {
+    httpStatus: 200,
+    body: {
+      success: failedCount === 0,
+      network: 'Pi Testnet',
+      excludedMainnetWallet: EXCLUDED_MAINNET_REVIEW_WALLET,
+      totalCount: results.length,
+      completedCount,
+      failedCount,
+      cleanedIncompletePayments,
+      uniqueCompletedUids,
+      totalUniqueWalletsCompleted: uniqueCompletedUids.length,
+      results,
+    },
+  };
 }

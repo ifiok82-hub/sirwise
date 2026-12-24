@@ -18,6 +18,7 @@ export interface PiPaymentRecord {
   paymentId: string;
   txid?: string;
   userUid: string;
+  fromAddress?: string;
   productId: string;
   amount: number;
   direction: 'user_to_app';
@@ -61,6 +62,14 @@ export interface AdminCredentialRecord {
   claimedAt: string;
 }
 
+export interface PiWalletMappingRecord {
+  walletAddress: string;
+  uid: string;
+  username?: string;
+  source: string;
+  updatedAt: string;
+}
+
 export interface DatabaseSchema {
   users: Array<{
     id: string;
@@ -89,6 +98,7 @@ export interface DatabaseSchema {
   piPayments?: PiPaymentRecord[];
   entitlements?: EntitlementRecord[];
   a2uPayments?: PiA2UPaymentRecord[];
+  piWalletMappings?: PiWalletMappingRecord[];
   adminCredential?: AdminCredentialRecord;
 }
 
@@ -114,6 +124,7 @@ function normalizeDb(parsed: Partial<DatabaseSchema>): DatabaseSchema {
     piPayments: Array.isArray(parsed.piPayments) ? parsed.piPayments : [],
     entitlements: Array.isArray(parsed.entitlements) ? parsed.entitlements : [],
     a2uPayments: Array.isArray(parsed.a2uPayments) ? parsed.a2uPayments : [],
+    piWalletMappings: Array.isArray(parsed.piWalletMappings) ? parsed.piWalletMappings : [],
     adminCredential:
       parsed.adminCredential &&
       typeof parsed.adminCredential.salt === 'string' &&

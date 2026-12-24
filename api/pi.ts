@@ -20,6 +20,10 @@ import {
   verifyAdminLogin,
   verifyAdminBearerToken,
   sendPiA2UPayment,
+  runSequentialPiA2UPayouts,
+  linkPiWalletMapping,
+  recordPiWalletMapping,
+  normalizeWalletAddress,
   getA2UStatusSummary,
   isPiSandboxMode,
   readValidationKeyText,
@@ -52,6 +56,8 @@ function getAction(req: ApiRequest): string {
   if (urlPath.endsWith('/claim-password')) return 'admin-claim-password';
   if (urlPath.endsWith('/status')) return 'admin-user-status';
   if (urlPath.endsWith('/a2u-send')) return 'a2u-send';
+  if (urlPath.endsWith('/a2u-batch') || urlPath.endsWith('/a2u-runner')) return 'a2u-batch';
+  if (urlPath.endsWith('/a2u-link-wallet')) return 'a2u-link-wallet';
   if (urlPath.endsWith('/a2u-status')) return 'a2u-status';
   if (urlPath.endsWith('/validation-key.txt') || urlPath.endsWith('/validation-key')) {
     return 'validation-key';
@@ -208,6 +214,26 @@ export default async function handler(req: ApiRequest, res: ApiResponse) {
           return;
         }
         const sessionToken = data?.sessionToken || crypto.randomBytes(24).toString('hex');
+        let resolvedWalletAddress = normalizeWalletAddress(
+          data?.user?.wallet_address || data?.user?.walletAddress || ''
+        );
+        if (!resolvedWalletAddress) {
+          try {
+            const meController = new AbortController();
+            const meTimer = setTimeout(() => meController.abort(), 2200);
+            const meRes = await fetch('https://api.minepi.com/v2/me', {
+              headers: { Authorization: `Bearer ${accessToken}` },
+              signal: meController.signal,
+            }).finally(() => clearTimeout(meTimer));
+            if (meRes.ok) {
+              const meData: any = await meRes.json().catch(() => ({}));
+              resolvedWalletAddress = normalizeWalletAddress(
+                meData?.wallet_address || meData?.walletAddress || ''
+              );
+            }
+          } catch {}
+        }
+
         const timestamp = new Date().toISOString().replace('T', ' ').substring(0, 19);
         const db = getDatabase();
         const pioneerEmail = `${verifiedUsername}@pi.pioneer`.toLowerCase();
@@ -225,6 +251,14 @@ export default async function handler(req: ApiRequest, res: ApiResponse) {
           };
           db.users.push(user);
         }
+        if (resolvedWalletAddress) {
+          recordPiWalletMapping(db, {
+            walletAddress: resolvedWalletAddress,
+            uid: String(verifiedUid),
+            username: String(verifiedUsername),
+            source: 'pi_authenticate',
+          });
+        }
         db.auditLogs.unshift({
           id: `AL-${Date.now()}`,
           action: `Pi App Studio auth verified for @${verifiedUsername} (uid: ${verifiedUid}).`,
@@ -240,7 +274,11 @@ export default async function handler(req: ApiRequest, res: ApiResponse) {
         res.status(200).json({
           authenticated: true,
           sessionToken,
-          user: { uid: verifiedUid, username: verifiedUsername },
+          user: {
+            uid: verifiedUid,
+            username: verifiedUsername,
+            ...(resolvedWalletAddress ? { walletAddress: resolvedWalletAddress } : {}),
+          },
         });
         return;
       }
@@ -447,11 +485,50 @@ export default async function handler(req: ApiRequest, res: ApiResponse) {
         return;
       }
 
+      case 'a2u-runner':
+      case 'a2u-batch': {
+        if (req.method !== 'POST') {
+          res.status(405).json({ success: false, error: 'Method not allowed' });
+          return;
+        }
+        const authHeader = typeof req.headers?.authorization === 'string' ? req.headers.authorization : '';
+        if (!verifyAdminBearerToken(authHeader)) {
+          res.status(401).json({ success: false, status: 'UNAUTHORIZED', error: 'Admin authorization required.' });
+          return;
+        }
+        const result = await runSequentialPiA2UPayouts({
+          recipients: body.recipients,
+          initiatedBy: body.initiatedBy,
+        });
+        res.status(result.httpStatus).json(result.body);
+        return;
+      }
+
+      case 'a2u-link-wallet': {
+        if (req.method !== 'POST') {
+          res.status(405).json({ success: false, error: 'Method not allowed' });
+          return;
+        }
+        const authHeader = typeof req.headers?.authorization === 'string' ? req.headers.authorization : '';
+        if (!verifyAdminBearerToken(authHeader)) {
+          res.status(401).json({ success: false, status: 'UNAUTHORIZED', error: 'Admin authorization required.' });
+          return;
+        }
+        const result = await linkPiWalletMapping({
+          walletAddress: body.walletAddress,
+          uid: body.uid,
+          username: body.username,
+          source: 'admin_link',
+        });
+        res.status(result.httpStatus).json(result.body);
+        return;
+      }
+
       default: {
         res.status(400).json({
           success: false,
           error:
-            'Missing or unsupported action. Use action: approve | complete | cancel | incomplete | config | products | chat | verify-payment | admin-records | a2u-send | a2u-status.',
+            'Missing or unsupported action. Use action: approve | complete | cancel | incomplete | config | products | chat | verify-payment | admin-records | a2u-send | a2u-batch | a2u-status.',
         });
       }
     }
