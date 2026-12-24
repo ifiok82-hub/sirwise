@@ -807,6 +807,7 @@ test('approvePiPayment uses PI_API_KEY when PI_NETWORK_API_KEY is unset and CORS
       await piHandler({ method: 'OPTIONS', query: {}, headers: { origin } } as any, res);
       assert.equal(statusCode, 204);
       assert.equal(headers['access-control-allow-origin'], origin);
+      assert.equal(headers['access-control-max-age'], '86400');
     }
   } finally {
     if (prevNet === undefined) delete process.env.PI_NETWORK_API_KEY;
@@ -815,3 +816,133 @@ test('approvePiPayment uses PI_API_KEY when PI_NETWORK_API_KEY is unset and CORS
     else process.env.PI_API_KEY = prevApi;
   }
 });
+
+test('piHandler handles /api/payments/approve ({ paymentId }), /api/payments/complete, and /api/payments/incomplete', async () => {
+  const prevNet = process.env.PI_NETWORK_API_KEY;
+  const prevApi = process.env.PI_API_KEY;
+  const prevFetch = globalThis.fetch;
+  delete process.env.PI_NETWORK_API_KEY;
+  process.env.PI_API_KEY = TEST_ONLY_KEY;
+
+  const calls: Array<{ method: string; url: string; auth: string }> = [];
+  const paymentMap: Record<string, PiPlatformPayment> = {
+    pay_pinet_route_1: {
+      identifier: 'pay_pinet_route_1',
+      user_uid: 'uid_pinet_1',
+      amount: 10,
+      direction: 'user_to_app',
+      network: 'Pi Testnet',
+      metadata: { productId: 'prod-course-mba' },
+      status: { developer_approved: false, transaction_verified: false, developer_completed: false },
+      transaction: null,
+    },
+    pay_pinet_inc_1: {
+      identifier: 'pay_pinet_inc_1',
+      user_uid: 'uid_pinet_1',
+      amount: 5,
+      direction: 'user_to_app',
+      network: 'Pi Testnet',
+      metadata: { productId: 'prod-ebook-sovereign' },
+      status: { developer_approved: true, transaction_verified: false, developer_completed: false },
+      transaction: null,
+    },
+  };
+  const baseFetch = createMockPiFetch(paymentMap, []);
+  globalThis.fetch = (async (input: RequestInfo | URL, init?: RequestInit) => {
+    calls.push({
+      method: (init?.method || 'GET').toUpperCase(),
+      url: String(input),
+      auth: String((init?.headers as Record<string, string>)?.Authorization || ''),
+    });
+    return baseFetch(input, init);
+  }) as typeof fetch;
+
+  const createMockRes = () => {
+    let statusCode = 200;
+    let payload: any;
+    const headers: Record<string, string | string[]> = {};
+    const res: any = {
+      setHeader(name: string, val: string | string[]) {
+        headers[name.toLowerCase()] = val;
+        return res;
+      },
+      status(code: number) {
+        statusCode = code;
+        return res;
+      },
+      json(data: unknown) {
+        payload = data;
+      },
+      send(data: unknown) {
+        payload = data;
+      },
+    };
+    return { res, read: () => ({ statusCode, payload, headers }) };
+  };
+
+  try {
+    // 1. Minimal { paymentId } payload via /api/payments/approve
+    const approveRes = createMockRes();
+    await piHandler(
+      {
+        method: 'POST',
+        url: '/api/payments/approve',
+        query: {},
+        headers: { origin: 'https://sirwisexa1186.pinet.com' },
+        body: { paymentId: 'pay_pinet_route_1' },
+      } as any,
+      approveRes.res
+    );
+    assert.equal(approveRes.read().statusCode, 200);
+    assert.equal(approveRes.read().payload?.success, true);
+    assert.equal(approveRes.read().payload?.status, 'APPROVED');
+    assert.equal(approveRes.read().headers['access-control-allow-origin'], 'https://sirwisexa1186.pinet.com');
+    const approvePost = calls.find((c) => c.method === 'POST' && c.url.endsWith('/pay_pinet_route_1/approve'));
+    assert.ok(approvePost);
+    assert.equal(approvePost.auth, `Key ${TEST_ONLY_KEY}`);
+
+    // 2. /api/payments/complete
+    paymentMap.pay_pinet_route_1.status = {
+      developer_approved: true,
+      transaction_verified: true,
+      developer_completed: false,
+    };
+    paymentMap.pay_pinet_route_1.transaction = { txid: 'tx_pinet_route_1', verified: true };
+    const completeRes = createMockRes();
+    await piHandler(
+      {
+        method: 'POST',
+        url: '/api/payments/complete',
+        query: {},
+        headers: { origin: 'https://sirwisexa1186.pinet.com' },
+        body: { paymentId: 'pay_pinet_route_1', txid: 'tx_pinet_route_1' },
+      } as any,
+      completeRes.res
+    );
+    assert.equal(completeRes.read().statusCode, 200);
+    assert.equal(completeRes.read().payload?.verified, true);
+    assert.ok(completeRes.read().payload?.downloadToken);
+
+    // 3. /api/payments/incomplete without txid cancels cleanly
+    const incRes = createMockRes();
+    await piHandler(
+      {
+        method: 'POST',
+        url: '/api/payments/incomplete',
+        query: {},
+        headers: { origin: 'https://sirwisexa1186.pinet.com' },
+        body: { paymentId: 'pay_pinet_inc_1' },
+      } as any,
+      incRes.res
+    );
+    assert.equal(incRes.read().statusCode, 200);
+    assert.equal(incRes.read().payload?.status, 'CANCELLED');
+  } finally {
+    globalThis.fetch = prevFetch;
+    if (prevNet === undefined) delete process.env.PI_NETWORK_API_KEY;
+    else process.env.PI_NETWORK_API_KEY = prevNet;
+    if (prevApi === undefined) delete process.env.PI_API_KEY;
+    else process.env.PI_API_KEY = prevApi;
+  }
+});
+

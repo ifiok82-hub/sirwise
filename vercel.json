@@ -12,6 +12,7 @@
     }
   },
   "rewrites": [
+    { "source": "/api/payments/:action", "destination": "/api/pi?action=:action" },
     { "source": "/api/pi/:action", "destination": "/api/pi?action=:action" },
     { "source": "/api/products", "destination": "/api/pi?action=products" },
     { "source": "/api/config", "destination": "/api/pi?action=config" },

@@ -81,16 +81,24 @@ function resolvePiSandboxMode(): boolean {
 
 function resolveApiBase(): string {
   const viteEnv = typeof import.meta !== 'undefined' ? (import.meta as any).env : undefined;
-  const envOrigin = String(viteEnv?.VITE_API_ORIGIN || '').trim().replace(/\/+$/, '');
-  if (envOrigin) {
-    return envOrigin.endsWith('/api') ? envOrigin : `${envOrigin}/api`;
+  const rawOverride = String(
+    viteEnv?.VITE_API_BASE_URL ??
+      process.env.NEXT_PUBLIC_API_BASE_URL ??
+      process.env.VITE_API_BASE_URL ??
+      viteEnv?.VITE_API_ORIGIN ??
+      ''
+  )
+    .trim()
+    .replace(/\/+$/, '');
+  if (rawOverride) {
+    return rawOverride.endsWith('/api') ? rawOverride : `${rawOverride}/api`;
   }
   if (typeof window !== 'undefined') {
     const host = window.location.hostname.toLowerCase();
     if (host === 'sirwise5491.pinet.com' || host === 'sirwise-testnet.vercel.app') {
       return 'https://sirwise-testnet.vercel.app/api';
     }
-    if (host === 'sirwisexa1186.pinet.com' || host === 'sirwise.vercel.app') {
+    if (host === 'sirwisexa1186.pinet.com' || host === 'sirwise.vercel.app' || host.endsWith('.pinet.com')) {
       return 'https://sirwise.vercel.app/api';
     }
     if (host.endsWith('.vercel.app')) {
@@ -110,6 +118,7 @@ function resolveApiBase(): string {
 
 const IS_PI_SANDBOX = resolvePiSandboxMode();
 const API_BASE = resolveApiBase();
+const API_BASE_URL = API_BASE.replace(/\/api$/, '') || 'https://sirwise.vercel.app';
 
 export default function App() {
   const { isInstallable, isInstalled, install } = usePWAInstall();
@@ -327,6 +336,7 @@ export default function App() {
   const activePaymentTsRef = useRef<number>(0);
   const approvedPaymentIdsRef = useRef<Set<string>>(new Set());
   const approveInFlightRef = useRef<Map<string, Promise<void>>>(new Map());
+  const incompleteRecoveryPromiseRef = useRef<Promise<void> | null>(null);
   const noticeShownRef = useRef<boolean>(false);
 
   // True only after Pi.init() receives a Pi Browser / App Studio host bridge response (never user-agent)
@@ -604,63 +614,78 @@ export default function App() {
     }
   };
 
-  // Handle incomplete payments: NEVER approve old payment; cancel if no txid, complete if txid exists
+  // Handle incomplete payments: resolve via unified server /api/payments/incomplete (completes if txid exists, cancels otherwise)
   const onIncompletePaymentFound = async (payment: any) => {
-    console.warn("Incomplete Pi payment detected:", payment);
-    try {
-      const paymentId = payment?.identifier;
-      const txid = payment?.transaction?.txid;
+    const paymentId = String(payment?.identifier || '').trim();
+    const txid = String(payment?.transaction?.txid || '').trim();
+    console.warn('Incomplete Pi payment detected:', { paymentId, txid: txid || null, status: payment?.status });
+
+    const recoveryPromise = (async () => {
       if (!paymentId) {
         clearAllPaymentState();
         return;
       }
 
-      if (!txid) {
-        if (typeof payment?.cancel === 'function') {
-          await Promise.race([
-            Promise.resolve(payment.cancel()),
-            new Promise((resolve) => setTimeout(resolve, 4000)),
-          ]).catch(() => {});
-        }
-        await fetch(`${API_BASE}/pi/cancel`, {
+      const incompleteUrl = `${API_BASE}/payments/incomplete`;
+      try {
+        const res = await fetch(incompleteUrl, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ action: 'cancel', paymentId }),
-        }).catch(() => {});
-        clearAllPaymentState();
-        return;
-      }
+          body: JSON.stringify({
+            action: 'incomplete',
+            paymentId,
+            ...(txid ? { txid } : {}),
+            ...(piAuthUser?.uid ? { userUid: piAuthUser.uid } : {}),
+          }),
+        });
+        const rawText = await res.text().catch(() => '');
+        let data: any = {};
+        try {
+          data = rawText ? JSON.parse(rawText) : {};
+        } catch {}
 
-      if (typeof payment?.complete === 'function') {
-        await Promise.race([
-          Promise.resolve(payment.complete()),
-          new Promise((resolve) => setTimeout(resolve, 4000)),
-        ]).catch(() => {});
-      }
-
-      const res = await fetch(`${API_BASE}/pi/complete`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          action: 'complete',
-          paymentId,
-          txid,
-          userUid: piAuthUser?.uid,
-        }),
-      });
-      const data = await res.json().catch(() => ({}));
-      if (res.ok && data?.success && data?.verified === true && data?.productId && data.productId !== 'admin-testnet-diagnostic') {
-        recordVerifiedUnlock(data.productId, data.paymentId || paymentId, data.downloadToken);
-        if (data.user) {
-          setCurrentUser({ ...data.user, isLoggedIn: true, role: 'buyer' });
-          try { localStorage.setItem('sirwise_hub_user', JSON.stringify({ ...data.user, isLoggedIn: true })); } catch {}
+        if (!res.ok) {
+          console.error('Incomplete Pi payment handling failed:', {
+            paymentId,
+            url: incompleteUrl,
+            status: res.status,
+            responseBody: rawText.slice(0, 400),
+          });
+        } else if (
+          data?.success &&
+          data?.verified === true &&
+          data?.productId &&
+          data.productId !== 'admin-testnet-diagnostic'
+        ) {
+          recordVerifiedUnlock(data.productId, data.paymentId || paymentId, data.downloadToken);
+          if (data.user) {
+            setCurrentUser({ ...data.user, isLoggedIn: true, role: 'buyer' });
+            try {
+              localStorage.setItem('sirwise_hub_user', JSON.stringify({ ...data.user, isLoggedIn: true }));
+            } catch {}
+          }
+          setPiNotice('Previous incomplete Pi payment was verified and recovered ✅');
+        } else {
+          console.log('Incomplete Pi payment cleared:', { paymentId, status: res.status, result: data?.status || 'CLEARED' });
         }
-        setPiNotice('Previous incomplete Pi Testnet payment was verified and recovered ✅');
+      } catch (err: any) {
+        console.error('Incomplete Pi payment cleanup error:', {
+          paymentId,
+          url: incompleteUrl,
+          error: err?.message || String(err),
+        });
+      } finally {
+        clearAllPaymentState();
       }
-      clearAllPaymentState();
-    } catch (err) {
-      console.error("Incomplete Pi payment cleanup error:", err);
-      clearAllPaymentState();
+    })();
+
+    incompleteRecoveryPromiseRef.current = recoveryPromise;
+    try {
+      await recoveryPromise;
+    } finally {
+      if (incompleteRecoveryPromiseRef.current === recoveryPromise) {
+        incompleteRecoveryPromiseRef.current = null;
+      }
     }
   };
 
@@ -785,7 +810,8 @@ export default function App() {
       return null;
     }
 
-    const authPromise = (async () => {
+    let authPromise: Promise<{ uid: string; username: string } | null> | null = null;
+    authPromise = (async () => {
       piAuthInFlightRef.current = true;
       setIsPiAuthenticating(true);
       setPiNotice('');
@@ -839,8 +865,10 @@ export default function App() {
         }
         return null;
       } finally {
-        piAuthInFlightRef.current = false;
-        piAuthPromiseRef.current = null;
+        if (piAuthPromiseRef.current === authPromise) {
+          piAuthInFlightRef.current = false;
+          piAuthPromiseRef.current = null;
+        }
         setIsPiAuthenticating(false);
       }
     })();
@@ -882,13 +910,31 @@ export default function App() {
     setPiNotice('');
     noticeShownRef.current = false;
 
-    // Cancel only a recent leftover in-session payment (<5m); never reuse or re-approve expired IDs
+    // Cancel any recent leftover in-session payment (<5m) before starting a new payment
     if (prevPaymentId && prevAgeMs < 5 * 60 * 1000) {
-      fetch(`${API_BASE}/pi/cancel`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ action: 'cancel', paymentId: prevPaymentId }),
-      }).catch(() => {});
+      const cancelUrl = `${API_BASE}/payments/cancel`;
+      await Promise.race([
+        fetch(cancelUrl, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ action: 'cancel', paymentId: prevPaymentId }),
+        })
+          .then(async (r) => {
+            if (!r.ok) {
+              const body = await r.text().catch(() => '');
+              console.warn('Previous payment cancel returned non-OK:', {
+                paymentId: prevPaymentId,
+                url: cancelUrl,
+                status: r.status,
+                responseBody: body.slice(0, 300),
+              });
+            }
+          })
+          .catch((err) => {
+            console.warn('Previous payment cancel error:', { paymentId: prevPaymentId, error: err?.message || String(err) });
+          }),
+        new Promise((resolve) => setTimeout(resolve, 2500)),
+      ]);
     }
 
     setIsSubmittingCheckout(true);
@@ -905,6 +951,14 @@ export default function App() {
       const activeUser = await authenticateWithPi(true, ['username', 'payments']);
       if (!activeUser) {
         return;
+      }
+
+      // Wait briefly if Pi.authenticate triggered onIncompletePaymentFound recovery so retries are unblocked
+      if (incompleteRecoveryPromiseRef.current) {
+        await Promise.race([
+          incompleteRecoveryPromiseRef.current,
+          new Promise((resolve) => setTimeout(resolve, 5000)),
+        ]).catch(() => {});
       }
 
       // Ensure zero stale localStorage payment state right before Pi.createPayment
@@ -943,45 +997,60 @@ export default function App() {
             activePaymentTsRef.current = Date.now();
             setCurrentPaymentId(paymentId);
             setPaymentStatus('approving');
-            console.log("Approve called", paymentId);
+            const approveUrl = `${API_BASE}/payments/approve`;
+            console.log('Approve called', { paymentId, url: approveUrl, apiBaseUrl: API_BASE_URL });
 
             const controller = new AbortController();
-            const approveTimer = setTimeout(() => controller.abort(), 12000);
+            const approveTimer = setTimeout(() => controller.abort(), 16000);
             let res: Response;
             try {
-              res = await fetch(`${API_BASE}/pi/approve`, {
+              res = await fetch(approveUrl, {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify({
                   action: 'approve',
                   paymentId,
-                  userUid: piUid,
+                  ...(piUid ? { userUid: piUid } : {}),
                   productId: selectedProduct.id,
                 }),
                 signal: controller.signal,
               });
             } catch (err: any) {
               clearTimeout(approveTimer);
-              console.error("Approve failed (timeout/network)", paymentId, err?.message || err);
+              console.error('Approve failed (timeout/network)', {
+                paymentId,
+                url: approveUrl,
+                error: err?.message || String(err),
+              });
               if (!noticeShownRef.current) {
                 noticeShownRef.current = true;
-                setPiNotice("Tap PAY NOW again for fresh payment");
+                setPiNotice(`Approval request timed out or failed (${err?.name === 'AbortError' ? 'timeout' : 'network'}). Tap PAY NOW again for fresh payment.`);
               }
               throw err;
             } finally {
               clearTimeout(approveTimer);
             }
 
-            const data = await res.json().catch(() => ({}));
+            const rawBody = await res.text().catch(() => '');
+            let data: any = {};
+            try {
+              data = rawBody ? JSON.parse(rawBody) : {};
+            } catch {}
+
             if (!res.ok || !data?.success) {
               const rawMsg = data?.error || `HTTP ${res.status}`;
-              console.error("Approve failed", paymentId, res.status, rawMsg);
+              console.error('Approve failed', {
+                paymentId,
+                url: approveUrl,
+                status: res.status,
+                responseBody: rawBody.slice(0, 500),
+              });
               if (res.status === 404 || res.status === 400 || res.status === 403) {
                 clearAllPaymentState();
               }
               if (!noticeShownRef.current) {
                 noticeShownRef.current = true;
-                setPiNotice("Tap PAY NOW again for fresh payment");
+                setPiNotice(`Approval failed (${res.status}): ${rawMsg}. Tap PAY NOW again for fresh payment.`);
               }
               throw new Error(rawMsg);
             }
@@ -989,7 +1058,7 @@ export default function App() {
             setPiNotice('');
             noticeShownRef.current = false;
             setPaymentStatus('approved');
-            console.log("Approve success", paymentId);
+            console.log('Approve success', { paymentId, status: res.status });
           })();
 
           approveInFlightRef.current.set(paymentId, runApprove);
@@ -1004,21 +1073,27 @@ export default function App() {
           activePaymentTsRef.current = 0;
           setCurrentPaymentId(null);
           setPaymentStatus('completing');
+          const completeUrl = `${API_BASE}/payments/complete`;
           try {
-            const res = await fetch(`${API_BASE}/pi/complete`, {
+            const res = await fetch(completeUrl, {
               method: 'POST',
               headers: { 'Content-Type': 'application/json' },
               body: JSON.stringify({
                 action: 'complete',
                 paymentId,
                 txid,
-                userUid: piUid,
+                ...(piUid ? { userUid: piUid } : {}),
                 productId: selectedProduct.id,
                 name: piUsername,
                 email: billingEmail.trim() || undefined,
               }),
             });
-            const data = await res.json().catch(() => ({}));
+            const rawBody = await res.text().catch(() => '');
+            let data: any = {};
+            try {
+              data = rawBody ? JSON.parse(rawBody) : {};
+            } catch {}
+
             if (res.ok && data?.success && data?.verified === true) {
               const targetProductId = data.productId || selectedProduct.id;
               recordVerifiedUnlock(targetProductId, data.paymentId || paymentId, data.downloadToken);
@@ -1029,14 +1104,25 @@ export default function App() {
                 try { localStorage.setItem('sirwise_hub_user', JSON.stringify({ ...data.user, isLoggedIn: true })); } catch {}
               }
             } else {
-              console.error("Pi complete failed", paymentId, res.status, data?.error);
+              console.error('Pi complete failed', {
+                paymentId,
+                txid,
+                url: completeUrl,
+                status: res.status,
+                responseBody: rawBody.slice(0, 500),
+              });
               if (!noticeShownRef.current) {
                 noticeShownRef.current = true;
-                setPiNotice("Tap PAY NOW again for fresh payment");
+                setPiNotice(`Completion verification failed (${res.status}): ${data?.error || 'Verification rejected'}. Tap PAY NOW again for fresh payment.`);
               }
             }
-          } catch (err) {
-            console.error("Pi complete request error:", err);
+          } catch (err: any) {
+            console.error('Pi complete request error:', {
+              paymentId,
+              txid,
+              url: completeUrl,
+              error: err?.message || String(err),
+            });
             if (!noticeShownRef.current) {
               noticeShownRef.current = true;
               setPiNotice('Network error while confirming completion. Reopen in Pi Browser to resume automatically.');
@@ -1046,27 +1132,43 @@ export default function App() {
           }
         },
         onCancel: async (paymentId: string) => {
-          console.log("Pi payment cancelled by user:", paymentId);
+          console.warn('Pi payment cancelled by user:', { paymentId });
           clearAllPaymentState();
           if (paymentId) {
-            fetch(`${API_BASE}/pi/cancel`, {
-              method: 'POST',
-              headers: { 'Content-Type': 'application/json' },
-              body: JSON.stringify({ action: 'cancel', paymentId })
-            }).catch(() => {});
+            const cancelUrl = `${API_BASE}/payments/cancel`;
+            try {
+              const res = await fetch(cancelUrl, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ action: 'cancel', paymentId }),
+              });
+              if (!res.ok) {
+                const body = await res.text().catch(() => '');
+                console.error('Pi cancel endpoint failed:', { paymentId, url: cancelUrl, status: res.status, responseBody: body.slice(0, 300) });
+              }
+            } catch (err: any) {
+              console.error('Pi cancel request error:', { paymentId, url: cancelUrl, error: err?.message || String(err) });
+            }
           }
         },
-        onError: (error: any) => {
-          console.error("Pi payment error:", error);
+        onError: (error: any, payment?: any) => {
+          console.error('Pi payment SDK error:', {
+            paymentId: payment?.identifier || activePaymentIdRef.current || null,
+            error: error?.message || error,
+            payment,
+          });
           clearAllPaymentState();
           if (!noticeShownRef.current) {
             noticeShownRef.current = true;
-            setPiNotice("Tap PAY NOW again for fresh payment");
+            setPiNotice(`Pi payment error: ${error?.message || 'Cancelled or expired'}. Tap PAY NOW again for fresh payment.`);
           }
         },
       });
     } catch (err: any) {
-      console.error("Pi Payment error:", err);
+      console.error('Pi Payment flow exception:', {
+        paymentId: activePaymentIdRef.current || null,
+        error: err?.message || err,
+      });
       clearAllPaymentState();
       if (!noticeShownRef.current) {
         noticeShownRef.current = true;
@@ -1088,6 +1190,12 @@ export default function App() {
           setDeveloperNotice("Pi authentication was not completed.");
           return;
         }
+        if (incompleteRecoveryPromiseRef.current) {
+          await Promise.race([
+            incompleteRecoveryPromiseRef.current,
+            new Promise((resolve) => setTimeout(resolve, 5000)),
+          ]).catch(() => {});
+        }
         const Pi = (window as any).Pi;
         await Pi.createPayment({
           amount: 1,
@@ -1095,49 +1203,57 @@ export default function App() {
           metadata: { isTestnet: IS_PI_SANDBOX, adminTest: true }
         }, {
           onReadyForServerApproval: async (paymentId: string) => {
-            console.log("Approve called", paymentId);
-            const res = await fetch(`${API_BASE}/pi/approve`, {
+            const approveUrl = `${API_BASE}/payments/approve`;
+            console.log('Admin Approve called', { paymentId, url: approveUrl });
+            const res = await fetch(approveUrl, {
               method: 'POST',
               headers: { 'Content-Type': 'application/json' },
               body: JSON.stringify({
                 action: 'approve',
                 paymentId,
-                userUid: activeUser.uid,
+                ...(activeUser.uid ? { userUid: activeUser.uid } : {}),
                 productId: 'admin-testnet-diagnostic',
               }),
             });
-            const data = await res.json().catch(() => ({}));
+            const rawBody = await res.text().catch(() => '');
+            let data: any = {};
+            try { data = rawBody ? JSON.parse(rawBody) : {}; } catch {}
             if (!res.ok || !data?.success) {
-              const msg = data?.error || 'Admin diagnostic approval failed';
-              console.error("Approve failed", paymentId, msg);
+              const msg = data?.error || `HTTP ${res.status}`;
+              console.error('Admin Approve failed', { paymentId, url: approveUrl, status: res.status, responseBody: rawBody.slice(0, 400) });
               throw new Error(msg);
             }
-            console.log("Approve success", paymentId);
+            console.log('Admin Approve success', { paymentId, status: res.status });
           },
           onReadyForServerCompletion: async (paymentId: string, txid: string) => {
-            const res = await fetch(`${API_BASE}/pi/complete`, {
+            const completeUrl = `${API_BASE}/payments/complete`;
+            const res = await fetch(completeUrl, {
               method: 'POST',
               headers: { 'Content-Type': 'application/json' },
               body: JSON.stringify({
                 action: 'complete',
                 paymentId,
                 txid,
-                userUid: activeUser.uid,
+                ...(activeUser.uid ? { userUid: activeUser.uid } : {}),
                 productId: 'admin-testnet-diagnostic',
                 email: 'goyedagosmessenterprise@gmail.com',
                 name: 'Ifiok Enyiema',
               }),
             });
-            const data = await res.json().catch(() => ({}));
+            const rawBody = await res.text().catch(() => '');
+            let data: any = {};
+            try { data = rawBody ? JSON.parse(rawBody) : {}; } catch {}
             if (res.ok && data?.success && data?.verified) {
               setDeveloperNotice(`Admin Testnet Payment Completed ✅ (txid: ${txid}). Storefront products remain untouched.`);
             } else {
-              setDeveloperNotice(`Admin Testnet completion failed: ${data?.error || 'Verification rejected'}`);
+              console.error('Admin Complete failed', { paymentId, txid, url: completeUrl, status: res.status, responseBody: rawBody.slice(0, 400) });
+              setDeveloperNotice(`Admin Testnet completion failed (${res.status}): ${data?.error || 'Verification rejected'}`);
             }
           },
           onCancel: async (paymentId: string) => {
+            console.warn('Admin Testnet payment cancelled:', { paymentId });
             if (paymentId) {
-              await fetch(`${API_BASE}/pi/cancel`, {
+              await fetch(`${API_BASE}/payments/cancel`, {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify({ action: 'cancel', paymentId })
@@ -1145,7 +1261,8 @@ export default function App() {
             }
             setDeveloperNotice("Admin Testnet payment was cancelled.");
           },
-          onError: (error: any) => {
+          onError: (error: any, payment?: any) => {
+            console.error('Admin Testnet payment SDK error:', { paymentId: payment?.identifier || null, error: error?.message || error });
             setDeveloperNotice(`Admin Testnet payment error: ${error?.message || 'Unknown error'}`);
           }
         });

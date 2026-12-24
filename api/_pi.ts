@@ -219,13 +219,14 @@ export function applyPiCors(req: { headers?: Record<string, any> }, res: { setHe
   }
   res.setHeader('Access-Control-Allow-Methods', 'GET, POST, DELETE, OPTIONS');
   res.setHeader('Access-Control-Allow-Headers', 'Content-Type, Authorization, X-Requested-With');
+  res.setHeader('Access-Control-Max-Age', '86400');
 }
 
 async function fetchWithTimeout(
   fetchImpl: typeof fetch,
   url: string,
   init: RequestInit,
-  timeoutMs = 4200
+  timeoutMs = 9000
 ): Promise<Response> {
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), timeoutMs);
@@ -365,9 +366,13 @@ export async function approvePiPayment(
   const saveDb = deps?.saveDb || saveDatabase;
   const getProducts = deps?.getProducts || getProductsList;
 
-  const lookup = await fetchPiPayment(paymentId, apiKey, fetchImpl);
+  let lookup = await fetchPiPayment(paymentId, apiKey, fetchImpl);
+  if (!lookup.ok && (lookup.httpStatus === 502 || lookup.httpStatus === 504)) {
+    await new Promise((r) => setTimeout(r, 250));
+    lookup = await fetchPiPayment(paymentId, apiKey, fetchImpl);
+  }
   if (!lookup.ok) {
-    console.error('Approve failed', paymentId, lookup.error);
+    console.error('Approve failed', { paymentId, status: lookup.httpStatus, error: lookup.error });
     return {
       httpStatus: lookup.httpStatus,
       body: {
@@ -446,18 +451,19 @@ export async function approvePiPayment(
       );
     } catch (err: any) {
       const msg = `Pi approve timed out or failed: ${err?.message || 'network error'}`;
-      console.error('Approve failed', paymentId, msg);
+      console.error('Approve failed', { paymentId, status: 504, error: msg });
       return { httpStatus: 504, body: { success: false, error: msg } };
     }
 
     if (!approveRes.ok) {
       const errText = await approveRes.text().catch(() => '');
       const msg = `Pi approve failed (${approveRes.status})${errText ? `: ${errText.slice(0, 160)}` : ''}`;
-      console.error('Approve failed', paymentId, msg);
+      console.error('Approve failed', { paymentId, upstreamStatus: approveRes.status, body: errText.slice(0, 300) });
       return {
         httpStatus: 502,
         body: {
           success: false,
+          upstreamStatus: approveRes.status,
           error: msg,
         },
       };
@@ -633,23 +639,28 @@ export async function completePiPayment(
         }
       );
     } catch (err: any) {
+      const msg = `Pi complete timed out or failed: ${err?.message || 'network error'}`;
+      console.error('Complete failed', { paymentId, txid, status: 504, error: msg });
       return {
         httpStatus: 504,
         body: {
           success: false,
-          error: `Pi complete timed out or failed: ${err?.message || 'network error'}`,
+          error: msg,
         },
       };
     }
 
     if (!completeRes.ok) {
       const errText = await completeRes.text().catch(() => '');
+      const msg = `Pi complete failed (${completeRes.status})${errText ? `: ${errText.slice(0, 160)}` : ''}`;
+      console.error('Complete failed', { paymentId, txid, upstreamStatus: completeRes.status, body: errText.slice(0, 300) });
       return {
         httpStatus: 502,
         body: {
           success: false,
           verified: false,
-          error: `Pi complete failed (${completeRes.status})${errText ? `: ${errText.slice(0, 160)}` : ''}`,
+          upstreamStatus: completeRes.status,
+          error: msg,
         },
       };
     }

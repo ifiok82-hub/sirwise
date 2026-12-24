@@ -94,6 +94,12 @@ export default defineConfig(() => {
           process.env.VITE_PI_SANDBOX ??
           'true'
       ),
+      'process.env.NEXT_PUBLIC_API_BASE_URL': JSON.stringify(
+        process.env.NEXT_PUBLIC_API_BASE_URL ?? process.env.VITE_API_BASE_URL ?? ''
+      ),
+      'process.env.VITE_API_BASE_URL': JSON.stringify(
+        process.env.VITE_API_BASE_URL ?? process.env.NEXT_PUBLIC_API_BASE_URL ?? ''
+      ),
     },
     resolve: {
       alias: {
