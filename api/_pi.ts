@@ -15,13 +15,14 @@ export const PI_PLATFORM_API_BASE = 'https://api.minepi.com';
 export const EXCLUDED_MAINNET_REVIEW_WALLET =
   'GALI2IMR53SA7J2JSSKLQJOECOLEWNSRKQQ3XZCY75RZL6INFZBJSPWS';
 
-export const TESTNET_FIVE_CHECKLIST_WALLETS = [
-  'GATMIU43SCTAZA3VKJSHI2SMPAJALBKESCJNE3JNYEKA535ZK4U7MSTA',
-  'GA6Y5M76DH6V5CIBRCDF4TWYTS2UKWB4AXX2OW25L6JV6QTNAL2ZFMIG',
-  'GDDKVBHBAGOGMNQVJPFG4DJMMLSN7ROL2JGWTY63Q3UWF2J45PIRXBXZ',
+export const TESTNET_FOUR_CHECKLIST_WALLETS = [
+  'GBR7O2QKRZLBBFHZHUUUL46J3CHBVMSOMVGYEHTURVUDGAXP3EJOUF5G',
   'GA4BF2UCNWRZZL4YZ6ZJKPGNGQFTPINZX6NRKC6CUSRGTTZR5XRNEFEB',
-  'GBSUBOVMWNCYIKKMDKY5STSG7T5GHP3FHJ4I6OYWBYMTAMNXZM4WS2MD',
+  'GDDKVBHBAGOGMNQVJPFG4DJMMLSN7ROL2JGWTY63Q3UWF2J45PIRXBXZ',
+  'GA6Y5M76DH6V5CIBRCDF4TWYTS2UKWB4AXX2OW25L6JV6QTNAL2ZFMIG',
 ] as const;
+
+export const TESTNET_FIVE_CHECKLIST_WALLETS = TESTNET_FOUR_CHECKLIST_WALLETS;
 
 export interface PiPlatformPayment {
   identifier: string;
@@ -1823,6 +1824,72 @@ export async function linkPiWalletMapping(
   };
 }
 
+export interface A2UReadinessWalletEntry {
+  walletAddress: string;
+  status: 'MAPPED' | 'UNMAPPED';
+  mappedUid: string | null;
+  username: string | null;
+  source: string | null;
+}
+
+export async function getA2UReadinessReport(
+  input?: { wallets?: string[] },
+  deps?: PiServiceDeps
+): Promise<PiActionResult> {
+  const db = (deps?.getDb || getDatabase)();
+  const payments = Array.isArray(db.a2uPayments) ? db.a2uPayments : [];
+  const uniqueCompletedUids = Array.from(
+    new Set(payments.filter((p) => p.status === 'completed').map((p) => p.recipientUid))
+  );
+
+  const requestedList = Array.isArray(input?.wallets) && input.wallets.length > 0
+    ? input.wallets.map((w) => normalizeWalletAddress(w)).filter(Boolean)
+    : [...TESTNET_FOUR_CHECKLIST_WALLETS];
+
+  const seen = new Set<string>();
+  const wallets: A2UReadinessWalletEntry[] = [];
+  for (const addr of requestedList) {
+    if (seen.has(addr) || addr === EXCLUDED_MAINNET_REVIEW_WALLET) continue;
+    seen.add(addr);
+    const resolved = resolveUidForWalletAddress(db, addr);
+    const mappingRow = (db.piWalletMappings || []).find(
+      (m) => normalizeWalletAddress(m.walletAddress) === addr
+    );
+    wallets.push({
+      walletAddress: addr,
+      status: resolved ? 'MAPPED' : 'UNMAPPED',
+      mappedUid: resolved ? resolved.uid : null,
+      username: mappingRow?.username || null,
+      source: resolved ? resolved.source : null,
+    });
+  }
+
+  const mappedWallets = wallets.filter((w) => w.status === 'MAPPED');
+  const unmappedWallets = wallets.filter((w) => w.status === 'UNMAPPED');
+  const netCfg = getActiveNetworkConfig();
+
+  return {
+    httpStatus: 200,
+    body: {
+      success: true,
+      readOnly: true,
+      network: netCfg.networkName,
+      testnetOnly: netCfg.sandbox,
+      excludedMainnetWallet: EXCLUDED_MAINNET_REVIEW_WALLET,
+      checklistCount: wallets.length,
+      mappedCount: mappedWallets.length,
+      unmappedCount: unmappedWallets.length,
+      mappedWallets,
+      unmappedWallets,
+      wallets,
+      uniqueCompletedA2UCount: uniqueCompletedUids.length,
+      targetUniqueA2UCount: 5,
+      progressLabel: `${uniqueCompletedUids.length} / 5`,
+      uniqueCompletedUids,
+    },
+  };
+}
+
 export async function getA2UStatusSummary(deps?: PiServiceDeps): Promise<{
   apiKeyConfigured: boolean;
   walletSeedConfigured: boolean;
@@ -1854,7 +1921,7 @@ export async function getA2UStatusSummary(deps?: PiServiceDeps): Promise<{
   const uniqueCompletedUids = Array.from(
     new Set(payments.filter((p) => p.status === 'completed').map((p) => p.recipientUid))
   );
-  const checklistWallets = TESTNET_FIVE_CHECKLIST_WALLETS.map((walletAddress) => {
+  const checklistWallets = TESTNET_FOUR_CHECKLIST_WALLETS.map((walletAddress) => {
     const resolved = resolveUidForWalletAddress(db, walletAddress);
     return {
       walletAddress,
@@ -2519,13 +2586,14 @@ export interface BatchA2URecipientResult {
   memo: string;
   paymentId: string | null;
   txid: string | null;
-  status: 'completed' | 'failed';
+  status: 'completed' | 'failed' | 'skipped';
   error: string | null;
 }
 
 export async function runSequentialPiA2UPayouts(
   input: {
     recipients?: BatchA2URecipientInput[];
+    onlyMapped?: boolean;
     initiatedBy?: string;
   },
   deps?: PiServiceDeps
@@ -2541,6 +2609,7 @@ export async function runSequentialPiA2UPayouts(
     };
   }
 
+  const onlyMapped = Boolean(input?.onlyMapped);
   const rawRecipients = input?.recipients;
   if (!Array.isArray(rawRecipients) || rawRecipients.length === 0) {
     return {
@@ -2631,6 +2700,15 @@ export async function runSequentialPiA2UPayouts(
           },
         };
       }
+      if (/^G[A-Z2-7]{55}$/.test(explicitUid.toUpperCase())) {
+        return {
+          httpStatus: 400,
+          body: {
+            success: false,
+            error: `Recipient #${idx + 1} UID field contains a G... wallet address instead of a Pioneer UID.`,
+          },
+        };
+      }
       resolvedUid = explicitUid;
     } else if (walletAddress) {
       const mapped = resolveUidForWalletAddress(dbForLookup, walletAddress);
@@ -2663,6 +2741,17 @@ export async function runSequentialPiA2UPayouts(
     const amount = Math.round(rawAmount * 1e7) / 1e7;
     const memo = (String(item.memo || 'SIRWISE A2U test reward').trim() || 'SIRWISE A2U test reward').slice(0, 28);
     validatedRecipients.push({ walletAddress, uid: resolvedUid, amount, memo });
+  }
+
+  if (onlyMapped && validatedRecipients.every((r) => !r.uid)) {
+    return {
+      httpStatus: 400,
+      body: {
+        success: false,
+        status: 'NO_MAPPED_WALLETS',
+        error: 'No MAPPED wallets ready to execute yet. Have at least one Pioneer sign in or save a UID mapping first.',
+      },
+    };
   }
 
   const apiKey = resolveA2UApiKey(deps);
@@ -2699,7 +2788,7 @@ export async function runSequentialPiA2UPayouts(
   for (let i = 0; i < validatedRecipients.length; i++) {
     const target = validatedRecipients[i];
 
-    // If Pi Platform A2U requires a Pioneer UID and no stored Pi.authenticate UID mapping exists yet, fail this item cleanly (never fake or guess UIDs)
+    // If Pi Platform A2U requires a Pioneer UID and no stored Pi.authenticate UID mapping exists yet, fail or skip this item cleanly (never fake or guess UIDs)
     if (!target.uid) {
       results.push({
         walletAddress: target.walletAddress,
@@ -2708,8 +2797,10 @@ export async function runSequentialPiA2UPayouts(
         memo: target.memo,
         paymentId: null,
         txid: null,
-        status: 'failed',
-        error: `No mapped Pioneer uid found for walletAddress ${target.walletAddress} from prior Pi.authenticate logins. Have that Pioneer sign in first (or link uid) so Pi Platform /v2/payments can target that account.`,
+        status: onlyMapped ? 'skipped' : 'failed',
+        error: onlyMapped
+          ? `Skipped (UNMAPPED): No mapped Pioneer uid found for ${target.walletAddress} yet.`
+          : `No mapped Pioneer uid found for walletAddress ${target.walletAddress} from prior Pi.authenticate logins. Have that Pioneer sign in first (or link uid) so Pi Platform /v2/payments can target that account.`,
       });
       continue;
     }
@@ -2749,7 +2840,8 @@ export async function runSequentialPiA2UPayouts(
   }
 
   const completedCount = results.filter((r) => r.status === 'completed').length;
-  const failedCount = results.length - completedCount;
+  const skippedCount = results.filter((r) => r.status === 'skipped').length;
+  const failedCount = results.filter((r) => r.status === 'failed').length;
 
   const db = (deps?.getDb || getDatabase)();
   const uniqueCompletedUids = Array.from(
@@ -2759,11 +2851,12 @@ export async function runSequentialPiA2UPayouts(
   return {
     httpStatus: 200,
     body: {
-      success: failedCount === 0,
+      success: failedCount === 0 && (!onlyMapped || completedCount > 0),
       network: 'Pi Testnet',
       excludedMainnetWallet: EXCLUDED_MAINNET_REVIEW_WALLET,
       totalCount: results.length,
       completedCount,
+      skippedCount,
       failedCount,
       cleanedIncompletePayments,
       uniqueCompletedUids,

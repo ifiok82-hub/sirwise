@@ -25,6 +25,7 @@ import {
   recordPiWalletMapping,
   normalizeWalletAddress,
   getA2UStatusSummary,
+  getA2UReadinessReport,
   isPiSandboxMode,
   readValidationKeyText,
   resolveApiKeyMeta,
@@ -58,6 +59,7 @@ function getAction(req: ApiRequest): string {
   if (urlPath.endsWith('/a2u-send')) return 'a2u-send';
   if (urlPath.endsWith('/a2u-batch') || urlPath.endsWith('/a2u-runner')) return 'a2u-batch';
   if (urlPath.endsWith('/a2u-link-wallet')) return 'a2u-link-wallet';
+  if (urlPath.endsWith('/a2u-readiness')) return 'a2u-readiness';
   if (urlPath.endsWith('/a2u-status')) return 'a2u-status';
   if (urlPath.endsWith('/validation-key.txt') || urlPath.endsWith('/validation-key')) {
     return 'validation-key';
@@ -258,6 +260,13 @@ export default async function handler(req: ApiRequest, res: ApiResponse) {
             username: String(verifiedUsername),
             source: 'pi_authenticate',
           });
+        } else {
+          const existingMapping = (db.piWalletMappings || []).find(
+            (m) => m.uid === String(verifiedUid) && Boolean(m.walletAddress)
+          );
+          if (existingMapping?.walletAddress) {
+            resolvedWalletAddress = normalizeWalletAddress(existingMapping.walletAddress);
+          }
         }
         db.auditLogs.unshift({
           id: `AL-${Date.now()}`,
@@ -274,6 +283,7 @@ export default async function handler(req: ApiRequest, res: ApiResponse) {
         res.status(200).json({
           authenticated: true,
           sessionToken,
+          walletMapped: Boolean(resolvedWalletAddress),
           user: {
             uid: verifiedUid,
             username: verifiedUsername,
@@ -453,6 +463,22 @@ export default async function handler(req: ApiRequest, res: ApiResponse) {
         return;
       }
 
+      case 'a2u-readiness': {
+        const authHeader = typeof req.headers?.authorization === 'string' ? req.headers.authorization : '';
+        if (!verifyAdminBearerToken(authHeader)) {
+          res.status(401).json({ success: false, status: 'UNAUTHORIZED', error: 'Admin authorization required.' });
+          return;
+        }
+        const rawWallets = Array.isArray(body?.wallets)
+          ? body.wallets
+          : typeof query.wallets === 'string'
+            ? query.wallets.split(',').map((s) => s.trim()).filter(Boolean)
+            : undefined;
+        const result = await getA2UReadinessReport({ wallets: rawWallets });
+        res.status(result.httpStatus).json(result.body);
+        return;
+      }
+
       case 'a2u-status': {
         const authHeader = typeof req.headers?.authorization === 'string' ? req.headers.authorization : '';
         if (!verifyAdminBearerToken(authHeader)) {
@@ -499,6 +525,7 @@ export default async function handler(req: ApiRequest, res: ApiResponse) {
         }
         const result = await runSequentialPiA2UPayouts({
           recipients: body.recipients,
+          onlyMapped: Boolean(body.onlyMapped),
           initiatedBy: body.initiatedBy,
         });
         res.status(result.httpStatus).json(result.body);
@@ -529,7 +556,7 @@ export default async function handler(req: ApiRequest, res: ApiResponse) {
         res.status(400).json({
           success: false,
           error:
-            'Missing or unsupported action. Use action: approve | complete | cancel | incomplete | config | products | chat | verify-payment | admin-records | a2u-send | a2u-batch | a2u-link-wallet | a2u-status.',
+            'Missing or unsupported action. Use action: approve | complete | cancel | incomplete | config | products | chat | verify-payment | admin-records | a2u-send | a2u-batch | a2u-link-wallet | a2u-readiness | a2u-status.',
         });
       }
     }

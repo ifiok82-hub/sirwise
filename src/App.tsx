@@ -278,18 +278,33 @@ export default function App() {
   } | null>(null);
   const [isLoadingA2uStatus, setIsLoadingA2uStatus] = useState(false);
 
-  // Admin Testnet A2U (5-Wallet Checklist) sequential runner state
+  // Admin Testnet A2U (4-Wallet Checklist) sequential runner state
   const [a2uBatchRows, setA2uBatchRows] = useState<Array<{ walletAddress: string; uid: string; amount: string; memo: string }>>([
-    { walletAddress: 'GATMIU43SCTAZA3VKJSHI2SMPAJALBKESCJNE3JNYEKA535ZK4U7MSTA', uid: '', amount: '0.1', memo: 'SIRWISE A2U test 1' },
-    { walletAddress: 'GA6Y5M76DH6V5CIBRCDF4TWYTS2UKWB4AXX2OW25L6JV6QTNAL2ZFMIG', uid: '', amount: '0.1', memo: 'SIRWISE A2U test 2' },
+    { walletAddress: 'GBR7O2QKRZLBBFHZHUUUL46J3CHBVMSOMVGYEHTURVUDGAXP3EJOUF5G', uid: '', amount: '0.1', memo: 'SIRWISE A2U test 1' },
+    { walletAddress: 'GA4BF2UCNWRZZL4YZ6ZJKPGNGQFTPINZX6NRKC6CUSRGTTZR5XRNEFEB', uid: '', amount: '0.1', memo: 'SIRWISE A2U test 2' },
     { walletAddress: 'GDDKVBHBAGOGMNQVJPFG4DJMMLSN7ROL2JGWTY63Q3UWF2J45PIRXBXZ', uid: '', amount: '0.1', memo: 'SIRWISE A2U test 3' },
-    { walletAddress: 'GA4BF2UCNWRZZL4YZ6ZJKPGNGQFTPINZX6NRKC6CUSRGTTZR5XRNEFEB', uid: '', amount: '0.1', memo: 'SIRWISE A2U test 4' },
-    { walletAddress: 'GBSUBOVMWNCYIKKMDKY5STSG7T5GHP3FHJ4I6OYWBYMTAMNXZM4WS2MD', uid: '', amount: '0.1', memo: 'SIRWISE A2U test 5' },
+    { walletAddress: 'GA6Y5M76DH6V5CIBRCDF4TWYTS2UKWB4AXX2OW25L6JV6QTNAL2ZFMIG', uid: '', amount: '0.1', memo: 'SIRWISE A2U test 4' },
   ]);
   const [a2uBatchPassword, setA2uBatchPassword] = useState('');
   const [isRunningA2uBatch, setIsRunningA2uBatch] = useState(false);
   const a2uBatchLockRef = useRef(false);
   const [linkingRowIdx, setLinkingRowIdx] = useState<number | null>(null);
+  const [isCheckingReadiness, setIsCheckingReadiness] = useState(false);
+  const [a2uReadiness, setA2uReadiness] = useState<{
+    mappedCount: number;
+    unmappedCount: number;
+    checklistCount: number;
+    uniqueCompletedA2UCount: number;
+    targetUniqueA2UCount: number;
+    progressLabel: string;
+    wallets: Array<{
+      walletAddress: string;
+      status: 'MAPPED' | 'UNMAPPED';
+      mappedUid: string | null;
+      username: string | null;
+      source: string | null;
+    }>;
+  } | null>(null);
   const [a2uMappingNotice, setA2uMappingNotice] = useState<{
     type: 'success' | 'error';
     message: string;
@@ -299,6 +314,7 @@ export default function App() {
     success: boolean;
     error?: string;
     completedCount?: number;
+    skippedCount?: number;
     failedCount?: number;
     totalCount?: number;
     cleanedIncompletePayments?: Array<{ paymentId: string; action: string; txid?: string; status: number }>;
@@ -309,7 +325,7 @@ export default function App() {
       memo: string;
       paymentId: string | null;
       txid: string | null;
-      status: 'completed' | 'failed';
+      status: 'completed' | 'failed' | 'skipped';
       error: string | null;
     }>;
   } | null>(null);
@@ -345,8 +361,13 @@ export default function App() {
   const logoTapCountRef = useRef(0);
   const logoTapTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
-  // Pi Browser & App Studio Authenticated Identity (App Studio preferred when available, fallback to Pi.authenticate; username never shown publicly)
-  const [piAuthUser, setPiAuthUser] = useState<{ uid: string; username: string } | null>(() => {
+  // Pi Browser & App Studio Authenticated Identity (App Studio preferred when available, fallback to Pi.authenticate)
+  const [piAuthUser, setPiAuthUser] = useState<{
+    uid: string;
+    username: string;
+    walletAddress?: string;
+    walletMapped?: boolean;
+  } | null>(() => {
     try {
       const saved = localStorage.getItem('sirwise_pi_user');
       if (saved) {
@@ -356,6 +377,8 @@ export default function App() {
           return {
             uid: parsed?.uid ? String(parsed.uid) : '',
             username: parsed?.username ? String(parsed.username) : 'Pioneer',
+            ...(parsed?.walletAddress ? { walletAddress: String(parsed.walletAddress) } : {}),
+            ...(typeof parsed?.walletMapped === 'boolean' ? { walletMapped: parsed.walletMapped } : {}),
           };
         }
         localStorage.removeItem('sirwise_pi_user');
@@ -902,7 +925,25 @@ export default function App() {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ action: 'auth', accessToken }),
-        }).catch(() => {});
+        })
+          .then((r) => (r.ok ? r.json() : null))
+          .then((authData) => {
+            if (!authData?.user) return;
+            const enrichedUser = {
+              uid: String(authData.user.uid || resolvedUser.uid || ''),
+              username: String(authData.user.username || resolvedUser.username || 'Pioneer'),
+              ...(authData.user.walletAddress ? { walletAddress: String(authData.user.walletAddress) } : {}),
+              walletMapped: Boolean(authData.user.walletAddress || authData.walletMapped),
+            };
+            setPiAuthUser(enrichedUser);
+            try {
+              localStorage.setItem(
+                'sirwise_pi_user',
+                JSON.stringify({ ...enrichedUser, verifiedAt: Date.now() })
+              );
+            } catch {}
+          })
+          .catch(() => {});
 
         return resolvedUser;
       } catch (err: any) {
@@ -1758,9 +1799,58 @@ export default function App() {
     }
   };
 
+  // Fetch read-only A2U readiness report (/api/pi?action=a2u-readiness)
+  const fetchA2UReadiness = async (tokenOverride?: string) => {
+    const bearerCredential = tokenOverride || a2uBatchPassword.trim() || adminToken || '';
+    if (!bearerCredential) {
+      setA2uMappingNotice({
+        type: 'error',
+        message: 'Unlock Admin Console or enter ADMIN_PASSWORD to check readiness.',
+      });
+      return;
+    }
+    setIsCheckingReadiness(true);
+    try {
+      const walletsQuery = a2uBatchRows
+        .map((r) => r.walletAddress.replace(/[\r\n\s]+/g, '').trim().toUpperCase())
+        .filter((w) => /^G[A-Z2-7]{55}$/.test(w))
+        .join(',');
+      const url = `${API_BASE}/pi?action=a2u-readiness${walletsQuery ? `&wallets=${encodeURIComponent(walletsQuery)}` : ''}`;
+      const res = await fetch(url, {
+        headers: { Authorization: `Bearer ${bearerCredential}` },
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok || !data?.success) {
+        setA2uMappingNotice({
+          type: 'error',
+          message: data?.error || `Readiness check failed (HTTP ${res.status}).`,
+        });
+        return;
+      }
+      setA2uReadiness({
+        mappedCount: Number(data.mappedCount ?? 0),
+        unmappedCount: Number(data.unmappedCount ?? 0),
+        checklistCount: Number(data.checklistCount ?? a2uBatchRows.length),
+        uniqueCompletedA2UCount: Number(data.uniqueCompletedA2UCount ?? 0),
+        targetUniqueA2UCount: Number(data.targetUniqueA2UCount ?? 5),
+        progressLabel: String(data.progressLabel || `${data.uniqueCompletedA2UCount ?? 0} / 5`),
+        wallets: Array.isArray(data.wallets) ? data.wallets : [],
+      });
+      if (adminToken) {
+        void fetchA2UStatus(adminToken);
+      }
+    } catch (err: any) {
+      setA2uMappingNotice({
+        type: 'error',
+        message: err?.message || 'Unable to check A2U readiness.',
+      });
+    } finally {
+      setIsCheckingReadiness(false);
+    }
+  };
+
   // Run Sequential A2U Test (up to 5 unique Testnet wallets, one at a time via /api/pi?action=a2u-batch)
-  const handleRunSequentialA2UBatch = async (e: React.FormEvent) => {
-    e.preventDefault();
+  const executeSequentialA2UBatch = async (onlyMappedMode: boolean) => {
     if (a2uBatchLockRef.current || isRunningA2uBatch) return;
 
     const bearerCredential = a2uBatchPassword.trim() || adminToken || '';
@@ -1818,6 +1908,13 @@ export default function App() {
         seenWallets.add(item.walletAddress);
       }
       if (item.uid) {
+        if (/^G[A-Z2-7]{55}$/.test(item.uid.toUpperCase())) {
+          setA2uBatchReport({
+            success: false,
+            error: `Invalid UID for ${item.walletAddress}: Link UID expects a Pioneer UID, not a G... wallet address.`,
+          });
+          return;
+        }
         if (seenUids.has(item.uid)) {
           setA2uBatchReport({
             success: false,
@@ -1849,6 +1946,7 @@ export default function App() {
         },
         body: JSON.stringify({
           action: 'a2u-batch',
+          onlyMapped: onlyMappedMode,
           recipients: nonEmpty.map((item) => ({
             ...(item.walletAddress ? { walletAddress: item.walletAddress } : {}),
             ...(item.uid ? { uid: item.uid } : {}),
@@ -1879,6 +1977,7 @@ export default function App() {
       setA2uBatchReport({
         success: Boolean(data?.success),
         completedCount: Number(data?.completedCount ?? 0),
+        skippedCount: Number(data?.skippedCount ?? 0),
         failedCount: Number(data?.failedCount ?? 0),
         totalCount: Number(data?.totalCount ?? nonEmpty.length),
         cleanedIncompletePayments: Array.isArray(data?.cleanedIncompletePayments)
@@ -1889,6 +1988,7 @@ export default function App() {
       setA2uBatchPassword('');
       if (adminToken) {
         await fetchA2UStatus(adminToken);
+        await fetchA2UReadiness(adminToken);
         fetchAdminRecords(adminToken);
       }
     } catch (err: any) {
@@ -1900,6 +2000,11 @@ export default function App() {
       a2uBatchLockRef.current = false;
       setIsRunningA2uBatch(false);
     }
+  };
+
+  const handleRunSequentialA2UBatch = async (e: React.FormEvent) => {
+    e.preventDefault();
+    await executeSequentialA2UBatch(false);
   };
 
   // Handle Chat Submit with AI Professor
@@ -2110,6 +2215,41 @@ export default function App() {
         </div>
       )}
 
+      {/* VOLUNTEER PIONEER SIGN-IN CONFIRMATION BANNER (for Testnet A2U Verification Screenshots) */}
+      {piAuthUser && (
+        <div className="bg-emerald-950/35 border-b border-emerald-500/30 py-2.5 px-4 text-xs">
+          <div className="max-w-7xl mx-auto flex flex-wrap items-center justify-between gap-2.5 font-mono">
+            <div className="flex flex-wrap items-center gap-2.5">
+              <span className="px-2 py-0.5 rounded bg-emerald-500/20 border border-emerald-500/40 text-emerald-300 font-bold text-[10px] uppercase">
+                {piAuthUser.walletAddress ? 'Pi Sign-In Mapped' : 'Pi Sign-In Verified'}
+              </span>
+              <span className="text-white font-bold">
+                @{piAuthUser.username}
+              </span>
+              <span className="text-slate-400">
+                UID:{' '}
+                <strong className="text-emerald-300">
+                  {piAuthUser.uid
+                    ? piAuthUser.uid.length > 16
+                      ? `${piAuthUser.uid.slice(0, 8)}...${piAuthUser.uid.slice(-6)}`
+                      : piAuthUser.uid
+                    : 'Active'}
+                </strong>
+              </span>
+              <span className="text-slate-400">
+                Wallet:{' '}
+                <strong className="text-[#FFD700] break-all">
+                  {piAuthUser.walletAddress || 'Linked via Pi Browser session'}
+                </strong>
+              </span>
+            </div>
+            <span className="text-[10px] text-slate-400 uppercase">
+              {IS_PI_SANDBOX ? 'Pi Testnet Session Confirmed' : 'Pi Mainnet Session Confirmed'}
+            </span>
+          </div>
+        </div>
+      )}
+
       {/* MAIN CONTAINER */}
       <main className="flex-grow w-full max-w-7xl mx-auto px-4 py-8">
 
@@ -2306,12 +2446,12 @@ export default function App() {
                         </span>
                         <span
                           className={`px-2.5 py-0.5 rounded font-bold uppercase text-[10px] border ${
-                            mappedChecklistCount >= 5
+                            mappedChecklistCount >= a2uBatchRows.length
                               ? 'bg-emerald-500/15 border-emerald-500/40 text-emerald-300'
                               : 'bg-amber-500/15 border-amber-500/40 text-amber-300'
                           }`}
                         >
-                          {mappedChecklistCount} / 5 Wallets MAPPED
+                          {mappedChecklistCount} / {a2uBatchRows.length} Wallets MAPPED
                         </span>
                       </div>
                     </div>
@@ -2525,44 +2665,70 @@ export default function App() {
                       )}
                     </form>
 
-                    {/* Testnet A2U (5-Wallet Checklist) Sequential Batch Runner */}
+                    {/* Testnet A2U (4-Wallet Checklist) Sequential Batch Runner */}
                     <form onSubmit={handleRunSequentialA2UBatch} className="bg-black p-5 rounded-xl border border-emerald-500/30 space-y-4">
                       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-zinc-900 pb-3">
                         <div>
                           <div className="flex flex-wrap items-center gap-2">
                             <span className="text-white font-bold uppercase text-xs">
-                              Testnet A2U (5-Wallet Checklist)
+                              Testnet A2U (4-Wallet Checklist)
                             </span>
                             <span
                               className={`px-2 py-0.5 rounded text-[10px] font-bold uppercase border ${
-                                mappedChecklistCount >= 5
+                                mappedChecklistCount >= a2uBatchRows.length
                                   ? 'bg-emerald-500/15 border-emerald-500/40 text-emerald-300'
                                   : 'bg-amber-500/15 border-amber-500/40 text-amber-300'
                               }`}
                             >
-                              {mappedChecklistCount}/5 Mapped
+                              {mappedChecklistCount}/{a2uBatchRows.length} Mapped
                             </span>
                           </div>
                           <div className="text-slate-400 text-[10px] mt-0.5">
-                            Preloaded with the 5 unique Testnet wallets (excluding Mainnet GALI2...SPWS). Link each wallet&apos;s Pioneer UID via &quot;Save Mapping&quot; (or sign in once per account in Pi Browser) until all rows show MAPPED, then run the sequential batch.
+                            Preloaded with the 4 current Testnet wallets (excluding Mainnet GALI2...SPWS). Check readiness, run only MAPPED rows safely, or save missing Pioneer UIDs below.
                           </div>
                         </div>
-                        {piAuthUser?.uid && (
+                        <div className="flex flex-wrap items-center gap-2 shrink-0">
                           <button
                             type="button"
-                            onClick={() => {
-                              setA2uBatchRows((prev) => {
-                                const next = [...prev];
-                                next[0] = { ...next[0], uid: piAuthUser.uid };
-                                return next;
-                              });
-                            }}
-                            className="px-2.5 py-1.5 rounded-lg bg-[#FFD700]/15 hover:bg-[#FFD700]/25 border border-[#FFD700]/40 text-[#FFD700] text-[10px] font-bold uppercase shrink-0"
+                            onClick={() => fetchA2UReadiness()}
+                            disabled={isCheckingReadiness}
+                            className="px-2.5 py-1.5 rounded-lg bg-zinc-900 hover:bg-zinc-800 border border-zinc-700 text-slate-200 text-[10px] font-bold uppercase"
                           >
-                            Use Current Signed-In Pioneer UID (Row 1)
+                            {isCheckingReadiness ? 'Checking...' : 'Check Readiness'}
                           </button>
-                        )}
+                          {piAuthUser?.uid && (
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setA2uBatchRows((prev) => {
+                                  const next = [...prev];
+                                  next[0] = { ...next[0], uid: piAuthUser.uid };
+                                  return next;
+                                });
+                              }}
+                              className="px-2.5 py-1.5 rounded-lg bg-[#FFD700]/15 hover:bg-[#FFD700]/25 border border-[#FFD700]/40 text-[#FFD700] text-[10px] font-bold uppercase"
+                            >
+                              Use Current Signed-In Pioneer UID (Row 1)
+                            </button>
+                          )}
+                        </div>
                       </div>
+
+                      {a2uReadiness && (
+                        <div className="p-3 rounded-lg bg-zinc-950 border border-zinc-800 text-[11px] flex flex-wrap items-center justify-between gap-2">
+                          <div className="flex flex-wrap items-center gap-3">
+                            <span className="text-emerald-400 font-bold">
+                              Ready (MAPPED): {a2uReadiness.mappedCount} / {a2uReadiness.checklistCount}
+                            </span>
+                            <span className="text-amber-300 font-bold">
+                              UNMAPPED: {a2uReadiness.unmappedCount}
+                            </span>
+                          </div>
+                          <span className="text-slate-300 font-mono">
+                            Completed Unique Ledger A2U: <strong className="text-[#FFD700]">{a2uReadiness.progressLabel}</strong>
+                          </span>
+                        </div>
+                      )}
 
                       {a2uMappingNotice && (
                         <div
@@ -2579,10 +2745,13 @@ export default function App() {
                       <div className="space-y-2.5">
                         {a2uBatchRows.map((row, idx) => {
                           const cleanAddr = row.walletAddress.replace(/[\r\n\s]+/g, '').trim().toUpperCase();
+                          const readinessMatch = a2uReadiness?.wallets?.find((w) => w.walletAddress === cleanAddr);
                           const serverMapped = a2uStatus?.checklistWallets?.find(
                             (w) => w.walletAddress === cleanAddr
                           );
-                          const isMapped = Boolean(serverMapped?.mappedUid);
+                          const mappedUid = readinessMatch?.mappedUid || serverMapped?.mappedUid || null;
+                          const mappedSource = readinessMatch?.source || serverMapped?.source || null;
+                          const isMapped = Boolean(mappedUid);
                           return (
                             <div key={idx} className="p-2.5 rounded-lg bg-zinc-950/70 border border-zinc-900 space-y-2">
                               <div className="flex flex-wrap items-center justify-between gap-2 text-[10px]">
@@ -2597,9 +2766,9 @@ export default function App() {
                                   >
                                     {isMapped ? 'MAPPED' : 'UNMAPPED'}
                                   </span>
-                                  {isMapped && serverMapped?.mappedUid && (
+                                  {isMapped && mappedUid && (
                                     <span className="text-emerald-300/90 font-mono">
-                                      UID: {serverMapped.mappedUid} ({serverMapped.source || 'mapped'})
+                                      UID: {mappedUid} ({mappedSource || 'mapped'})
                                     </span>
                                   )}
                                 </div>
@@ -2631,8 +2800,8 @@ export default function App() {
                                       );
                                     }}
                                     placeholder={
-                                      serverMapped?.mappedUid
-                                        ? `Mapped: ${serverMapped.mappedUid.slice(0, 12)}...`
+                                      mappedUid
+                                        ? `Mapped: ${mappedUid.slice(0, 12)}...`
                                         : 'Link UID (paste Pioneer uid)'
                                     }
                                     aria-label={`Link UID for Wallet ${idx + 1}`}
@@ -2688,7 +2857,7 @@ export default function App() {
                       </div>
 
                       <div className="grid grid-cols-1 sm:grid-cols-12 gap-3 items-end pt-1">
-                        <div className="sm:col-span-7">
+                        <div className="sm:col-span-6">
                           <label className="text-[10px] text-slate-400 block mb-1 uppercase">
                             ADMIN_PASSWORD (optional if Admin session is already unlocked)
                           </label>
@@ -2701,14 +2870,23 @@ export default function App() {
                             className="w-full px-3 py-2 bg-zinc-950 border border-zinc-800 rounded-lg text-white text-xs focus:border-[#FFD700] outline-none"
                           />
                         </div>
-                        <div className="sm:col-span-5 flex justify-end">
+                        <div className="sm:col-span-6 flex flex-wrap justify-end gap-2">
+                          <button
+                            type="button"
+                            onClick={() => void executeSequentialA2UBatch(true)}
+                            disabled={isRunningA2uBatch || (mappedChecklistCount === 0 && a2uBatchRows.every((r) => !r.uid.trim()))}
+                            className="px-4 py-2.5 bg-emerald-500 hover:bg-emerald-400 disabled:opacity-50 disabled:cursor-not-allowed text-black font-black text-xs uppercase rounded-xl transition flex items-center justify-center gap-2"
+                          >
+                            <Send className="w-3.5 h-3.5" />
+                            <span>{isRunningA2uBatch ? 'Running...' : `Run Mapped Only (${mappedChecklistCount})`}</span>
+                          </button>
                           <button
                             type="submit"
                             disabled={isRunningA2uBatch}
-                            className="w-full sm:w-auto px-5 py-2.5 bg-emerald-500 hover:bg-emerald-400 disabled:opacity-60 disabled:cursor-not-allowed text-black font-black text-xs uppercase rounded-xl transition flex items-center justify-center gap-2"
+                            className="px-4 py-2.5 bg-[#FFD700] hover:bg-yellow-400 disabled:opacity-60 disabled:cursor-not-allowed text-black font-black text-xs uppercase rounded-xl transition flex items-center justify-center gap-2"
                           >
                             <Send className="w-3.5 h-3.5" />
-                            <span>{isRunningA2uBatch ? 'Running Sequential A2U...' : 'Run Sequential 5-Wallet A2U'}</span>
+                            <span>{isRunningA2uBatch ? 'Running...' : `Run All (${a2uBatchRows.length})`}</span>
                           </button>
                         </div>
                       </div>
@@ -2724,7 +2902,11 @@ export default function App() {
                             <div className="p-3 rounded-xl bg-zinc-950 border border-zinc-800 space-y-2">
                               <div className="flex flex-wrap items-center justify-between gap-2 text-[11px]">
                                 <span className={a2uBatchReport.success ? 'text-emerald-400 font-bold uppercase' : 'text-amber-300 font-bold uppercase'}>
-                                  Batch Report: {a2uBatchReport.completedCount ?? 0} Completed / {a2uBatchReport.totalCount ?? 0} Total
+                                  Batch Report: {a2uBatchReport.completedCount ?? 0} Completed
+                                  {typeof a2uBatchReport.skippedCount === 'number' && a2uBatchReport.skippedCount > 0
+                                    ? ` • ${a2uBatchReport.skippedCount} Skipped (UNMAPPED)`
+                                    : ''}
+                                  {' '}/ {a2uBatchReport.totalCount ?? 0} Total
                                 </span>
                                 {a2uBatchReport.cleanedIncompletePayments && a2uBatchReport.cleanedIncompletePayments.length > 0 && (
                                   <span className="text-slate-400 text-[10px]">
@@ -2749,10 +2931,18 @@ export default function App() {
                                         <td className="py-2 pr-2 text-white font-mono break-all max-w-[150px]">{r.walletAddress || '—'}</td>
                                         <td className="py-2 pr-2 text-slate-300 break-all max-w-[120px]">{r.uid || '—'}</td>
                                         <td className="py-2 pr-2 max-w-[180px]">
-                                          <span className={r.status === 'completed' ? 'text-emerald-400 font-bold uppercase' : 'text-red-400 font-bold uppercase'}>
+                                          <span
+                                            className={
+                                              r.status === 'completed'
+                                                ? 'text-emerald-400 font-bold uppercase'
+                                                : r.status === 'skipped'
+                                                  ? 'text-amber-300 font-bold uppercase'
+                                                  : 'text-red-400 font-bold uppercase'
+                                            }
+                                          >
                                             {r.status}
                                           </span>
-                                          {r.error && <div className="text-red-300 mt-0.5 break-words">{r.error}</div>}
+                                          {r.error && <div className="text-red-300/90 mt-0.5 break-words">{r.error}</div>}
                                         </td>
                                         <td className="py-2 pr-2 text-slate-300 break-all max-w-[140px]">{r.paymentId || '—'}</td>
                                         <td className="py-2 text-slate-300 break-all max-w-[160px]">{r.txid || '—'}</td>

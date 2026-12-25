@@ -16,7 +16,9 @@ import {
   runSequentialPiA2UPayouts,
   cleanupIncompleteServerPayments,
   getA2UStatusSummary,
+  getA2UReadinessReport,
   EXCLUDED_MAINNET_REVIEW_WALLET,
+  TESTNET_FOUR_CHECKLIST_WALLETS,
   TESTNET_FIVE_CHECKLIST_WALLETS,
   linkPiWalletMapping,
   type PiPlatformPayment,
@@ -1249,7 +1251,8 @@ test('runSequentialPiA2UPayouts resolves 5-wallet Testnet checklist UIDs from pr
   const { Keypair } = await import('@stellar/stellar-sdk');
   const validSeed = Keypair.random().secret();
 
-  const [w1, w2, w3, w4, w5] = TESTNET_FIVE_CHECKLIST_WALLETS;
+  const [w1, w2, w3, w4] = TESTNET_FOUR_CHECKLIST_WALLETS;
+  const w5 = 'GATMIU43SCTAZA3VKJSHI2SMPAJALBKESCJNE3JNYEKA535ZK4U7MSTA';
   const store = createMemoryStore({
     piPayments: [
       {
@@ -1476,7 +1479,7 @@ test('linkPiWalletMapping rejects G... as UID & duplicates (409), and sendPiA2UP
 
   const { Keypair } = await import('@stellar/stellar-sdk');
   const validSeed = Keypair.random().secret();
-  const [w1, w2] = TESTNET_FIVE_CHECKLIST_WALLETS;
+  const [w1, w2] = TESTNET_FOUR_CHECKLIST_WALLETS;
   const store = createMemoryStore();
 
   try {
@@ -1598,6 +1601,196 @@ test('linkPiWalletMapping rejects G... as UID & duplicates (409), and sendPiA2UP
       noAuth.res
     );
     assert.equal(noAuth.read().statusCode, 401);
+  } finally {
+    if (prevPiSandbox === undefined) delete process.env.PI_SANDBOX;
+    else process.env.PI_SANDBOX = prevPiSandbox;
+    if (prevAdminPass === undefined) delete process.env.ADMIN_PASSWORD;
+    else process.env.ADMIN_PASSWORD = prevAdminPass;
+  }
+});
+
+test('a2u-readiness reports MAPPED vs UNMAPPED for 4-wallet checklist behind Bearer auth and onlyMapped safely skips unmapped rows', async () => {
+  const prevPiSandbox = process.env.PI_SANDBOX;
+  const prevAdminPass = process.env.ADMIN_PASSWORD;
+  process.env.PI_SANDBOX = 'true';
+  process.env.ADMIN_PASSWORD = 'ReadinessSecretPassword!';
+
+  const { Keypair } = await import('@stellar/stellar-sdk');
+  const validSeed = Keypair.random().secret();
+  const [w1, w2, w3, w4] = TESTNET_FOUR_CHECKLIST_WALLETS;
+
+  const createMockRes = () => {
+    let statusCode = 200;
+    let payload: any;
+    const res: any = {
+      setHeader: () => res,
+      status: (c: number) => {
+        statusCode = c;
+        return res;
+      },
+      json: (d: any) => {
+        payload = d;
+      },
+      send: (d: any) => {
+        payload = d;
+      },
+    };
+    return { res, read: () => ({ statusCode, payload }) };
+  };
+
+  try {
+    assert.equal(TESTNET_FOUR_CHECKLIST_WALLETS.length, 4);
+    assert.equal(TESTNET_FIVE_CHECKLIST_WALLETS.length, 4);
+
+    // 1. Handler enforces Bearer ADMIN_PASSWORD on action=a2u-readiness
+    const unauth = createMockRes();
+    await piHandler(
+      { method: 'GET', query: { action: 'a2u-readiness' }, headers: {} } as any,
+      unauth.res
+    );
+    assert.equal(unauth.read().statusCode, 401);
+
+    const authed = createMockRes();
+    await piHandler(
+      {
+        method: 'GET',
+        query: { action: 'a2u-readiness' },
+        headers: { authorization: 'Bearer ReadinessSecretPassword!' },
+      } as any,
+      authed.res
+    );
+    assert.equal(authed.read().statusCode, 200);
+    assert.equal(authed.read().payload?.readOnly, true);
+    assert.equal(authed.read().payload?.checklistCount, 4);
+    assert.equal(authed.read().payload?.excludedMainnetWallet, EXCLUDED_MAINNET_REVIEW_WALLET);
+    assert.match(String(authed.read().payload?.progressLabel), /^\d+ \/ 5$/);
+
+    // 2. Read-only readiness report accurately distinguishes MAPPED vs UNMAPPED and completed A2U count
+    const store = createMemoryStore({
+      piWalletMappings: [
+        {
+          walletAddress: w1,
+          uid: 'uid_ready_1',
+          username: 'volunteer_one',
+          source: 'pi_authenticate',
+          updatedAt: '2026-12-25T00:00:00.000Z',
+        },
+        {
+          walletAddress: w3,
+          uid: 'uid_ready_3',
+          username: 'volunteer_three',
+          source: 'admin_manual',
+          updatedAt: '2026-12-25T00:00:00.000Z',
+        },
+      ],
+      a2uPayments: [
+        {
+          id: 'a2u_prior_1',
+          idempotencyKey: 'idem_prior_1',
+          recipientUid: 'uid_prior_done',
+          amount: 0.1,
+          memo: 'Prior reward',
+          status: 'completed',
+          paymentId: 'pay_prior_1',
+          txid: 'tx_prior_1',
+          createdAt: '2026-12-25T00:00:00.000Z',
+          updatedAt: '2026-12-25T00:00:00.000Z',
+        },
+      ],
+    });
+
+    const readiness = await getA2UReadinessReport(undefined, { getDb: store.getDb });
+    assert.equal(readiness.httpStatus, 200);
+    assert.equal(readiness.body.readOnly, true);
+    assert.equal(readiness.body.checklistCount, 4);
+    assert.equal(readiness.body.mappedCount, 2);
+    assert.equal(readiness.body.unmappedCount, 2);
+    assert.equal(readiness.body.uniqueCompletedA2UCount, 1);
+    assert.equal(readiness.body.progressLabel, '1 / 5');
+    assert.deepEqual(
+      (readiness.body.wallets as any[]).map((w) => [w.walletAddress, w.status, w.mappedUid]),
+      [
+        [w1, 'MAPPED', 'uid_ready_1'],
+        [w2, 'UNMAPPED', null],
+        [w3, 'MAPPED', 'uid_ready_3'],
+        [w4, 'UNMAPPED', null],
+      ]
+    );
+
+    // 3. onlyMapped: true fails fast with 400 NO_MAPPED_WALLETS when zero entries have a UID
+    const noneMapped = await runSequentialPiA2UPayouts(
+      {
+        onlyMapped: true,
+        recipients: [
+          { walletAddress: w2, amount: 0.1, memo: 'Unmapped #2' },
+          { walletAddress: w4, amount: 0.1, memo: 'Unmapped #4' },
+        ],
+      },
+      { apiKey: TEST_ONLY_KEY, walletSeed: validSeed, getDb: store.getDb, saveDb: store.saveDb }
+    );
+    assert.equal(noneMapped.httpStatus, 400);
+    assert.equal(noneMapped.body.status, 'NO_MAPPED_WALLETS');
+
+    // 4. onlyMapped: true executes MAPPED rows sequentially and marks UNMAPPED rows as skipped (not failed)
+    const uidToWallet: Record<string, string> = { uid_ready_1: w1, uid_ready_3: w3 };
+    let seq = 0;
+    const mockFetch = (async (input: RequestInfo | URL, init?: RequestInit) => {
+      const url = String(input);
+      const method = (init?.method || 'GET').toUpperCase();
+      const body = typeof init?.body === 'string' ? JSON.parse(init.body) : undefined;
+      if (method === 'GET' && url.endsWith('/v2/payments/incomplete_server_payments')) {
+        return new Response(JSON.stringify({ incomplete_server_payments: [] }), { status: 200 });
+      }
+      if (method === 'POST' && url.endsWith('/v2/payments')) {
+        seq += 1;
+        const uid = String(body?.payment?.uid || '');
+        const addr = uidToWallet[uid];
+        assert.ok(addr, `Expected only mapped UIDs to hit Pi API, got ${uid}`);
+        return new Response(
+          JSON.stringify({ identifier: `mapped_pay_${seq}`, to_address: addr, amount: 0.1, network: 'Pi Testnet' }),
+          { status: 200 }
+        );
+      }
+      if (method === 'POST' && /\/v2\/payments\/mapped_pay_\d+\/complete$/.test(url)) {
+        const pid = url.split('/').slice(-2, -1)[0];
+        return new Response(
+          JSON.stringify({ identifier: pid, status: { developer_completed: true }, transaction: { txid: body?.txid } }),
+          { status: 200 }
+        );
+      }
+      return new Response(JSON.stringify({ error: 'unexpected route' }), { status: 404 });
+    }) as typeof fetch;
+
+    const partialBatch = await runSequentialPiA2UPayouts(
+      {
+        onlyMapped: true,
+        recipients: [
+          { walletAddress: w1, amount: 0.1, memo: 'SIRWISE 4-Wallet #1' },
+          { walletAddress: w2, amount: 0.1, memo: 'SIRWISE 4-Wallet #2' },
+          { walletAddress: w3, amount: 0.1, memo: 'SIRWISE 4-Wallet #3' },
+          { walletAddress: w4, amount: 0.1, memo: 'SIRWISE 4-Wallet #4' },
+        ],
+      },
+      {
+        apiKey: TEST_ONLY_KEY,
+        walletSeed: validSeed,
+        fetchImpl: mockFetch,
+        submitBlockchainTx: async ({ paymentId }) => `tx_${paymentId}`,
+        getDb: store.getDb,
+        saveDb: store.saveDb,
+      }
+    );
+
+    assert.equal(partialBatch.httpStatus, 200);
+    assert.equal(partialBatch.body.success, true);
+    assert.equal(partialBatch.body.completedCount, 2);
+    assert.equal(partialBatch.body.skippedCount, 2);
+    assert.equal(partialBatch.body.failedCount, 0);
+    assert.equal(seq, 2);
+    assert.deepEqual(
+      (partialBatch.body.results as any[]).map((r) => r.status),
+      ['completed', 'skipped', 'completed', 'skipped']
+    );
   } finally {
     if (prevPiSandbox === undefined) delete process.env.PI_SANDBOX;
     else process.env.PI_SANDBOX = prevPiSandbox;
